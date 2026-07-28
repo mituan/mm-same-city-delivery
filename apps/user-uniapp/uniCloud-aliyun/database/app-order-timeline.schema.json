@@ -1,0 +1,25 @@
+{
+  "bsonType": "object",
+  "description": "订单状态时间线",
+  "required": ["order_id", "status", "title", "event_at", "is_public", "created_at"],
+  "permission": { "read": false, "create": false, "update": false, "delete": false, "count": false },
+  "properties": {
+    "_id": { "bsonType": "string" },
+    "order_id": { "bsonType": "string", "foreignKey": "app-orders._id" },
+    "status": { "bsonType": "string" },
+    "title": { "bsonType": "string", "maxLength": 80 },
+    "description": { "bsonType": "string", "maxLength": 300 },
+    "operator_type": { "bsonType": "string", "enum": ["SYSTEM", "USER", "RIDER", "ADMIN", "PAYMENT_PROVIDER"] },
+    "operator_id": { "bsonType": "string" },
+    "location_snapshot": {
+      "bsonType": "object",
+      "properties": {
+        "longitude": { "bsonType": "double" },
+        "latitude": { "bsonType": "double" }
+      }
+    },
+    "event_at": { "bsonType": "timestamp" },
+    "is_public": { "bsonType": "bool", "defaultValue": true },
+    "created_at": { "bsonType": "timestamp", "forceDefaultValue": { "$env": "now" } }
+  }
+}

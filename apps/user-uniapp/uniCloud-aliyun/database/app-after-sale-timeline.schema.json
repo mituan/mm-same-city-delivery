@@ -1,0 +1,18 @@
+{
+  "bsonType": "object",
+  "description": "售后处理时间线",
+  "required": ["after_sale_id", "status", "title", "event_at", "is_public", "created_at"],
+  "permission": { "read": false, "create": false, "update": false, "delete": false, "count": false },
+  "properties": {
+    "_id": { "bsonType": "string" },
+    "after_sale_id": { "bsonType": "string", "foreignKey": "app-after-sales._id" },
+    "status": { "bsonType": "string" },
+    "title": { "bsonType": "string", "maxLength": 80 },
+    "description": { "bsonType": "string", "maxLength": 500 },
+    "operator_type": { "bsonType": "string", "enum": ["SYSTEM", "USER", "ADMIN", "PAYMENT_PROVIDER"] },
+    "operator_id": { "bsonType": "string" },
+    "event_at": { "bsonType": "timestamp" },
+    "is_public": { "bsonType": "bool", "defaultValue": true },
+    "created_at": { "bsonType": "timestamp", "forceDefaultValue": { "$env": "now" } }
+  }
+}

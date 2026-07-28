@@ -75,7 +75,7 @@ export default {
 	name: 'ProfilePage',
 	data() {
 		return {
-			isLoggedIn: true,
+			isLoggedIn: false,
 			orderEntries: [
 				{ label: '全部', type: 'all', icon: 'receipt', count: 0 },
 				{ label: '进行中', type: 'processing', icon: 'truck', count: 2 },
@@ -96,10 +96,13 @@ export default {
 			]
 		}
 	},
-	onShow() { uni.hideTabBar({ animation: false }) },
+	onShow() {
+		uni.hideTabBar({ animation: false })
+		this.isLoggedIn = Boolean(uni.getStorageSync('uni_id_token') || uni.getStorageSync('demo_auth_session'))
+	},
 	methods: {
 		showProfile() { uni.showToast({ title: '个人资料', icon: 'none' }) },
-		login() { this.isLoggedIn = true; uni.showToast({ title: '登录成功', icon: 'none' }) },
+		login() { uni.navigateTo({ url: '/pages/auth/login/index' }) },
 		openOrders(type) {
 			uni.setStorageSync('order_active_tab', type)
 			uni.switchTab({ url: '/pages/orders/index' })
@@ -126,7 +129,7 @@ export default {
 				confirmColor: '#ba1a1a',
 				success: result => {
 					if (!result.confirm) return
-					;['uni_id_token', 'uni_id_token_expired', 'user_info'].forEach(key => uni.removeStorageSync(key))
+					;['uni_id_token', 'uni_id_token_expired', 'user_info', 'demo_auth_session'].forEach(key => uni.removeStorageSync(key))
 					this.isLoggedIn = false
 					uni.showToast({ title: '已退出登录', icon: 'none' })
 				}

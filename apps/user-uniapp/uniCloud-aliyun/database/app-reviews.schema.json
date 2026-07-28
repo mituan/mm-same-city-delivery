@@ -1,0 +1,23 @@
+{
+  "bsonType": "object",
+  "description": "订单评价，一笔订单最多一条有效记录",
+  "required": ["order_id", "user_id", "rider_id", "overall_rating", "attitude_rating", "speed_rating", "protection_rating", "is_anonymous", "status", "created_at", "updated_at"],
+  "permission": { "read": false, "create": false, "update": false, "delete": false, "count": false },
+  "properties": {
+    "_id": { "bsonType": "string" },
+    "order_id": { "bsonType": "string", "foreignKey": "app-orders._id" },
+    "user_id": { "bsonType": "string", "foreignKey": "uni-id-users._id" },
+    "rider_id": { "bsonType": "string", "foreignKey": "app-rider-profiles._id" },
+    "overall_rating": { "bsonType": "int", "minimum": 1, "maximum": 5 },
+    "attitude_rating": { "bsonType": "int", "minimum": 1, "maximum": 5 },
+    "speed_rating": { "bsonType": "int", "minimum": 1, "maximum": 5 },
+    "protection_rating": { "bsonType": "int", "minimum": 1, "maximum": 5 },
+    "content": { "bsonType": "string", "maxLength": 500 },
+    "tags": { "bsonType": "array", "items": { "bsonType": "string" } },
+    "image_urls": { "bsonType": "array", "items": { "bsonType": "string" }, "description": "预留，MVP可禁用" },
+    "is_anonymous": { "bsonType": "bool", "defaultValue": true },
+    "status": { "bsonType": "string", "enum": ["PUBLISHED", "HIDDEN", "DELETED"], "defaultValue": "PUBLISHED" },
+    "created_at": { "bsonType": "timestamp", "forceDefaultValue": { "$env": "now" } },
+    "updated_at": { "bsonType": "timestamp", "forceDefaultValue": { "$env": "now" } }
+  }
+}

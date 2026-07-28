@@ -1,0 +1,27 @@
+{
+  "bsonType": "object",
+  "description": "城市服务计价规则，金额单位为分",
+  "required": ["city_code", "service_type", "version", "status", "base_distance_meters", "base_weight_grams", "base_fee", "distance_fee_per_km", "weight_fee_per_kg", "urgent_fee", "effective_from", "created_at", "updated_at"],
+  "permission": { "read": false, "create": false, "update": false, "delete": false, "count": false },
+  "properties": {
+    "_id": { "bsonType": "string" },
+    "city_code": { "bsonType": "string", "maxLength": 20 },
+    "service_type": { "bsonType": "string", "enum": ["SEND", "PICKUP"] },
+    "version": { "bsonType": "int", "minimum": 1 },
+    "status": { "bsonType": "string", "enum": ["DRAFT", "ACTIVE", "EXPIRED"], "defaultValue": "DRAFT" },
+    "base_distance_meters": { "bsonType": "int", "minimum": 0 },
+    "base_weight_grams": { "bsonType": "int", "minimum": 1 },
+    "base_fee": { "bsonType": "int", "minimum": 0 },
+    "distance_fee_per_km": { "bsonType": "int", "minimum": 0 },
+    "weight_fee_per_kg": { "bsonType": "int", "minimum": 0 },
+    "urgent_fee": { "bsonType": "int", "minimum": 0 },
+    "min_tip": { "bsonType": "int", "minimum": 0, "defaultValue": 0 },
+    "max_tip": { "bsonType": "int", "minimum": 0, "defaultValue": 0 },
+    "max_distance_meters": { "bsonType": "int", "minimum": 0 },
+    "max_weight_grams": { "bsonType": "int", "minimum": 1 },
+    "effective_from": { "bsonType": "timestamp" },
+    "effective_to": { "bsonType": "timestamp" },
+    "created_at": { "bsonType": "timestamp", "forceDefaultValue": { "$env": "now" } },
+    "updated_at": { "bsonType": "timestamp", "forceDefaultValue": { "$env": "now" } }
+  }
+}

@@ -1,0 +1,27 @@
+{
+  "bsonType": "object",
+  "description": "支付单，金额单位为分",
+  "required": ["payment_no", "order_id", "user_id", "channel", "client_type", "status", "amount", "idempotency_key", "created_at", "updated_at"],
+  "permission": { "read": false, "create": false, "update": false, "delete": false, "count": false },
+  "properties": {
+    "_id": { "bsonType": "string" },
+    "payment_no": { "bsonType": "string" },
+    "order_id": { "bsonType": "string", "foreignKey": "app-orders._id" },
+    "user_id": { "bsonType": "string", "foreignKey": "uni-id-users._id" },
+    "channel": { "bsonType": "string", "enum": ["WECHAT", "ALIPAY"] },
+    "client_type": { "bsonType": "string", "enum": ["MP_WEIXIN", "H5", "APP_IOS", "APP_ANDROID"] },
+    "status": { "bsonType": "string", "enum": ["PENDING", "PROCESSING", "SUCCEEDED", "FAILED", "CANCELLED", "EXPIRED", "CLOSED"], "defaultValue": "PENDING" },
+    "amount": { "bsonType": "int", "minimum": 0 },
+    "currency": { "bsonType": "string", "defaultValue": "CNY" },
+    "provider_trade_no": { "bsonType": "string" },
+    "provider_payload_hash": { "bsonType": "string", "description": "支付回调摘要，不保存敏感原文" },
+    "idempotency_key": { "bsonType": "string" },
+    "failure_code": { "bsonType": "string" },
+    "failure_message": { "bsonType": "string", "maxLength": 300 },
+    "expires_at": { "bsonType": "timestamp" },
+    "paid_at": { "bsonType": "timestamp" },
+    "closed_at": { "bsonType": "timestamp" },
+    "created_at": { "bsonType": "timestamp", "forceDefaultValue": { "$env": "now" } },
+    "updated_at": { "bsonType": "timestamp", "forceDefaultValue": { "$env": "now" } }
+  }
+}

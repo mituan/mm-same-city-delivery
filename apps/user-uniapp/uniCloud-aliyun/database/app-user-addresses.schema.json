@@ -1,0 +1,30 @@
+{
+  "bsonType": "object",
+  "description": "用户常用地址",
+  "required": ["user_id", "contact_name", "contact_phone_ciphertext", "contact_phone_masked", "city_code", "city_name", "place_name", "detail_address", "door_no", "longitude", "latitude", "tag", "is_default", "created_at", "updated_at"],
+  "permission": { "read": false, "create": false, "update": false, "delete": false, "count": false },
+  "properties": {
+    "_id": { "bsonType": "string", "description": "地址ID" },
+    "user_id": { "bsonType": "string", "foreignKey": "uni-id-users._id" },
+    "contact_name": { "bsonType": "string", "maxLength": 30 },
+    "contact_phone_ciphertext": { "bsonType": "string", "description": "加密手机号" },
+    "contact_phone_masked": { "bsonType": "string", "description": "脱敏手机号" },
+    "city_code": { "bsonType": "string", "maxLength": 20 },
+    "city_name": { "bsonType": "string", "maxLength": 40 },
+    "district_code": { "bsonType": "string", "maxLength": 20 },
+    "district_name": { "bsonType": "string", "maxLength": 40 },
+    "place_name": { "bsonType": "string", "maxLength": 120 },
+    "detail_address": { "bsonType": "string", "maxLength": 200 },
+    "door_no": { "bsonType": "string", "maxLength": 80 },
+    "longitude": { "bsonType": "double", "minimum": -180, "maximum": 180 },
+    "latitude": { "bsonType": "double", "minimum": -90, "maximum": 90 },
+    "tag": { "bsonType": "string", "enum": ["HOME", "COMPANY", "SCHOOL", "OTHER"], "defaultValue": "OTHER" },
+    "custom_tag": { "bsonType": "string", "maxLength": 20 },
+    "is_default": { "bsonType": "bool", "defaultValue": false },
+    "serviceable": { "bsonType": "bool", "description": "最近一次服务范围校验结果" },
+    "validated_at": { "bsonType": "timestamp" },
+    "created_at": { "bsonType": "timestamp", "forceDefaultValue": { "$env": "now" } },
+    "updated_at": { "bsonType": "timestamp", "forceDefaultValue": { "$env": "now" } },
+    "deleted_at": { "bsonType": "timestamp" }
+  }
+}

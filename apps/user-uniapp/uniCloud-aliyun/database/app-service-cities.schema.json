@@ -1,0 +1,30 @@
+{
+  "bsonType": "object",
+  "description": "已开通服务城市与范围",
+  "required": ["city_code", "city_name", "status", "timezone", "created_at", "updated_at"],
+  "permission": { "read": false, "create": false, "update": false, "delete": false, "count": false },
+  "properties": {
+    "_id": { "bsonType": "string" },
+    "city_code": { "bsonType": "string", "maxLength": 20 },
+    "city_name": { "bsonType": "string", "maxLength": 40 },
+    "province_code": { "bsonType": "string", "maxLength": 20 },
+    "province_name": { "bsonType": "string", "maxLength": 40 },
+    "status": { "bsonType": "string", "enum": ["DRAFT", "ACTIVE", "PAUSED", "CLOSED"], "defaultValue": "DRAFT" },
+    "timezone": { "bsonType": "string", "defaultValue": "Asia/Shanghai" },
+    "center_longitude": { "bsonType": "double" },
+    "center_latitude": { "bsonType": "double" },
+    "service_polygon": {
+      "bsonType": "array",
+      "description": "服务范围多边形点数组",
+      "items": {
+        "bsonType": "object",
+        "properties": {
+          "longitude": { "bsonType": "double" },
+          "latitude": { "bsonType": "double" }
+        }
+      }
+    },
+    "created_at": { "bsonType": "timestamp", "forceDefaultValue": { "$env": "now" } },
+    "updated_at": { "bsonType": "timestamp", "forceDefaultValue": { "$env": "now" } }
+  }
+}

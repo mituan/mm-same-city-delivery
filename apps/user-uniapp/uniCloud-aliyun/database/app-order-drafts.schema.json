@@ -1,0 +1,17 @@
+{
+  "bsonType": "object",
+  "description": "用户可恢复的下单草稿",
+  "required": ["user_id", "service_type", "status", "draft_data", "expires_at", "created_at", "updated_at"],
+  "permission": { "read": false, "create": false, "update": false, "delete": false, "count": false },
+  "properties": {
+    "_id": { "bsonType": "string" },
+    "user_id": { "bsonType": "string", "foreignKey": "uni-id-users._id" },
+    "service_type": { "bsonType": "string", "enum": ["SEND", "PICKUP"] },
+    "status": { "bsonType": "string", "enum": ["ACTIVE", "SUBMITTED", "EXPIRED", "DISCARDED"], "defaultValue": "ACTIVE" },
+    "draft_data": { "bsonType": "object", "description": "取送、物品、时间、备注等未提交数据" },
+    "last_quote_id": { "bsonType": "string", "foreignKey": "app-price-quotes._id" },
+    "expires_at": { "bsonType": "timestamp" },
+    "created_at": { "bsonType": "timestamp", "forceDefaultValue": { "$env": "now" } },
+    "updated_at": { "bsonType": "timestamp", "forceDefaultValue": { "$env": "now" } }
+  }
+}

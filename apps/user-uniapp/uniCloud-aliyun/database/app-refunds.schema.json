@@ -1,0 +1,28 @@
+{
+  "bsonType": "object",
+  "description": "退款单，独立于订单主状态",
+  "required": ["refund_no", "order_id", "payment_id", "user_id", "source_type", "status", "amount", "reason_code", "idempotency_key", "requested_at", "created_at", "updated_at"],
+  "permission": { "read": false, "create": false, "update": false, "delete": false, "count": false },
+  "properties": {
+    "_id": { "bsonType": "string" },
+    "refund_no": { "bsonType": "string" },
+    "order_id": { "bsonType": "string", "foreignKey": "app-orders._id" },
+    "payment_id": { "bsonType": "string", "foreignKey": "app-payments._id" },
+    "user_id": { "bsonType": "string", "foreignKey": "uni-id-users._id" },
+    "source_type": { "bsonType": "string", "enum": ["ORDER_CANCEL", "AFTER_SALE", "SYSTEM"] },
+    "source_id": { "bsonType": "string", "description": "取消单或售后单ID" },
+    "status": { "bsonType": "string", "enum": ["PENDING", "PROCESSING", "SUCCEEDED", "FAILED", "CLOSED"], "defaultValue": "PENDING" },
+    "amount": { "bsonType": "int", "minimum": 0 },
+    "reason_code": { "bsonType": "string" },
+    "reason": { "bsonType": "string", "maxLength": 300 },
+    "provider_refund_no": { "bsonType": "string" },
+    "idempotency_key": { "bsonType": "string" },
+    "failure_code": { "bsonType": "string" },
+    "failure_message": { "bsonType": "string", "maxLength": 300 },
+    "requested_at": { "bsonType": "timestamp" },
+    "succeeded_at": { "bsonType": "timestamp" },
+    "failed_at": { "bsonType": "timestamp" },
+    "created_at": { "bsonType": "timestamp", "forceDefaultValue": { "$env": "now" } },
+    "updated_at": { "bsonType": "timestamp", "forceDefaultValue": { "$env": "now" } }
+  }
+}

@@ -1,0 +1,93 @@
+{
+  "bsonType": "object",
+  "description": "订单主表，金额单位为分，重量为克，距离为米",
+  "required": ["order_no", "user_id", "city_code", "service_type", "status", "refund_status", "pickup_address_snapshot", "delivery_address_snapshot", "item_snapshot", "delivery_snapshot", "fee_snapshot", "distance_meters", "payable_amount", "paid_amount", "version", "created_at", "updated_at"],
+  "permission": { "read": false, "create": false, "update": false, "delete": false, "count": false },
+  "properties": {
+    "_id": { "bsonType": "string", "description": "订单ID" },
+    "order_no": { "bsonType": "string", "description": "用户可见订单编号" },
+    "user_id": { "bsonType": "string", "foreignKey": "uni-id-users._id" },
+    "rider_id": { "bsonType": "string", "foreignKey": "app-rider-profiles._id" },
+    "city_code": { "bsonType": "string" },
+    "service_type": { "bsonType": "string", "enum": ["SEND", "PICKUP"] },
+    "status": {
+      "bsonType": "string",
+      "enum": ["CREATED", "PAID_WAITING_ACCEPT", "ACCEPTED", "ARRIVING_PICKUP", "PICKED_UP", "DELIVERING", "DELIVERED", "COMPLETED", "CANCELLED", "CLOSED", "AFTER_SALE"],
+      "defaultValue": "CREATED"
+    },
+    "refund_status": { "bsonType": "string", "enum": ["NONE", "PENDING", "PROCESSING", "SUCCEEDED", "FAILED"], "defaultValue": "NONE" },
+    "quote_id": { "bsonType": "string", "foreignKey": "app-price-quotes._id" },
+    "pickup_address_snapshot": {
+      "bsonType": "object",
+      "required": ["contact_name", "contact_phone_ciphertext", "contact_phone_masked", "city_code", "place_name", "detail_address", "longitude", "latitude"],
+      "properties": {
+        "address_id": { "bsonType": "string" },
+        "contact_name": { "bsonType": "string" },
+        "contact_phone_ciphertext": { "bsonType": "string" },
+        "contact_phone_masked": { "bsonType": "string" },
+        "city_code": { "bsonType": "string" },
+        "district_code": { "bsonType": "string" },
+        "place_name": { "bsonType": "string" },
+        "detail_address": { "bsonType": "string" },
+        "door_no": { "bsonType": "string" },
+        "longitude": { "bsonType": "double" },
+        "latitude": { "bsonType": "double" }
+      }
+    },
+    "delivery_address_snapshot": {
+      "bsonType": "object",
+      "required": ["contact_name", "contact_phone_ciphertext", "contact_phone_masked", "city_code", "place_name", "detail_address", "longitude", "latitude"],
+      "properties": {
+        "address_id": { "bsonType": "string" },
+        "contact_name": { "bsonType": "string" },
+        "contact_phone_ciphertext": { "bsonType": "string" },
+        "contact_phone_masked": { "bsonType": "string" },
+        "city_code": { "bsonType": "string" },
+        "district_code": { "bsonType": "string" },
+        "place_name": { "bsonType": "string" },
+        "detail_address": { "bsonType": "string" },
+        "door_no": { "bsonType": "string" },
+        "longitude": { "bsonType": "double" },
+        "latitude": { "bsonType": "double" }
+      }
+    },
+    "item_snapshot": {
+      "bsonType": "object",
+      "required": ["category_code", "category_name", "weight_grams", "quantity"],
+      "properties": {
+        "category_code": { "bsonType": "string" },
+        "category_name": { "bsonType": "string" },
+        "description": { "bsonType": "string" },
+        "weight_grams": { "bsonType": "int", "minimum": 1 },
+        "quantity": { "bsonType": "int", "minimum": 1 },
+        "photo_urls": { "bsonType": "array", "items": { "bsonType": "string" } },
+        "pickup_code_ciphertext": { "bsonType": "string", "description": "帮我取的加密取件码" },
+        "pickup_code_masked": { "bsonType": "string" }
+      }
+    },
+    "delivery_snapshot": {
+      "bsonType": "object",
+      "properties": {
+        "expected_pickup_at": { "bsonType": "timestamp" },
+        "is_urgent": { "bsonType": "bool" },
+        "tip_amount": { "bsonType": "int" },
+        "remark": { "bsonType": "string" }
+      }
+    },
+    "fee_snapshot": { "bsonType": "object", "description": "下单时完整费用快照" },
+    "distance_meters": { "bsonType": "int", "minimum": 0 },
+    "payable_amount": { "bsonType": "int", "minimum": 0 },
+    "paid_amount": { "bsonType": "int", "minimum": 0, "defaultValue": 0 },
+    "accepted_at": { "bsonType": "timestamp" },
+    "picked_up_at": { "bsonType": "timestamp" },
+    "delivered_at": { "bsonType": "timestamp" },
+    "completed_at": { "bsonType": "timestamp" },
+    "cancelled_at": { "bsonType": "timestamp" },
+    "closed_at": { "bsonType": "timestamp" },
+    "latest_rider_location_at": { "bsonType": "timestamp" },
+    "version": { "bsonType": "int", "minimum": 1, "defaultValue": 1, "description": "乐观锁版本" },
+    "created_at": { "bsonType": "timestamp", "forceDefaultValue": { "$env": "now" } },
+    "updated_at": { "bsonType": "timestamp", "forceDefaultValue": { "$env": "now" } },
+    "deleted_at": { "bsonType": "timestamp" }
+  }
+}

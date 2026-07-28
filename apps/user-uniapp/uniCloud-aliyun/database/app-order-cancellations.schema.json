@@ -1,0 +1,24 @@
+{
+  "bsonType": "object",
+  "description": "订单取消申请与当时费用快照",
+  "required": ["cancellation_no", "order_id", "user_id", "order_status_at_apply", "reason_code", "cancel_fee", "expected_refund_amount", "status", "idempotency_key", "submitted_at", "created_at", "updated_at"],
+  "permission": { "read": false, "create": false, "update": false, "delete": false, "count": false },
+  "properties": {
+    "_id": { "bsonType": "string" },
+    "cancellation_no": { "bsonType": "string" },
+    "order_id": { "bsonType": "string", "foreignKey": "app-orders._id" },
+    "user_id": { "bsonType": "string", "foreignKey": "uni-id-users._id" },
+    "order_status_at_apply": { "bsonType": "string" },
+    "reason_code": { "bsonType": "string" },
+    "reason_detail": { "bsonType": "string", "maxLength": 300 },
+    "cancel_fee": { "bsonType": "int", "minimum": 0 },
+    "expected_refund_amount": { "bsonType": "int", "minimum": 0 },
+    "refund_id": { "bsonType": "string", "foreignKey": "app-refunds._id" },
+    "status": { "bsonType": "string", "enum": ["SUBMITTED", "PROCESSING", "SUCCEEDED", "REJECTED", "FAILED"], "defaultValue": "SUBMITTED" },
+    "idempotency_key": { "bsonType": "string" },
+    "submitted_at": { "bsonType": "timestamp" },
+    "completed_at": { "bsonType": "timestamp" },
+    "created_at": { "bsonType": "timestamp", "forceDefaultValue": { "$env": "now" } },
+    "updated_at": { "bsonType": "timestamp", "forceDefaultValue": { "$env": "now" } }
+  }
+}

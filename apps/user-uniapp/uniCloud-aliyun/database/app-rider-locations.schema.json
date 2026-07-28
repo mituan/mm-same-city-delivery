@@ -1,0 +1,19 @@
+{
+  "bsonType": "object",
+  "description": "骑手位置采样，需通过定时任务清理历史数据",
+  "required": ["rider_id", "longitude", "latitude", "reported_at", "created_at"],
+  "permission": { "read": false, "create": false, "update": false, "delete": false, "count": false },
+  "properties": {
+    "_id": { "bsonType": "string" },
+    "rider_id": { "bsonType": "string", "foreignKey": "app-rider-profiles._id" },
+    "order_id": { "bsonType": "string", "foreignKey": "app-orders._id" },
+    "longitude": { "bsonType": "double", "minimum": -180, "maximum": 180 },
+    "latitude": { "bsonType": "double", "minimum": -90, "maximum": 90 },
+    "accuracy_meters": { "bsonType": "double", "minimum": 0 },
+    "heading": { "bsonType": "double", "minimum": 0, "maximum": 360 },
+    "speed_mps": { "bsonType": "double", "minimum": 0 },
+    "reported_at": { "bsonType": "timestamp" },
+    "expires_at": { "bsonType": "timestamp", "description": "业务清理时间" },
+    "created_at": { "bsonType": "timestamp", "forceDefaultValue": { "$env": "now" } }
+  }
+}

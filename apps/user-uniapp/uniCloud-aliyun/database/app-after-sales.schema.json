@@ -1,0 +1,30 @@
+{
+  "bsonType": "object",
+  "description": "售后申请与平台处理结果",
+  "required": ["after_sale_no", "order_id", "user_id", "type", "status", "reason_code", "description", "contact_phone_ciphertext", "contact_phone_masked", "requested_refund_amount", "idempotency_key", "submitted_at", "created_at", "updated_at"],
+  "permission": { "read": false, "create": false, "update": false, "delete": false, "count": false },
+  "properties": {
+    "_id": { "bsonType": "string" },
+    "after_sale_no": { "bsonType": "string" },
+    "order_id": { "bsonType": "string", "foreignKey": "app-orders._id" },
+    "user_id": { "bsonType": "string", "foreignKey": "uni-id-users._id" },
+    "type": { "bsonType": "string", "enum": ["NOT_RECEIVED", "DAMAGED", "LOST", "SEVERE_DELAY", "RIDER_SERVICE", "FEE_ERROR", "OTHER"] },
+    "status": { "bsonType": "string", "enum": ["SUBMITTED", "REVIEWING", "NEED_EVIDENCE", "APPROVED", "REJECTED", "REFUNDING", "COMPLETED", "CANCELLED"], "defaultValue": "SUBMITTED" },
+    "reason_code": { "bsonType": "string" },
+    "description": { "bsonType": "string", "maxLength": 1000 },
+    "evidence_urls": { "bsonType": "array", "items": { "bsonType": "string" } },
+    "contact_phone_ciphertext": { "bsonType": "string" },
+    "contact_phone_masked": { "bsonType": "string" },
+    "requested_refund_amount": { "bsonType": "int", "minimum": 0 },
+    "approved_refund_amount": { "bsonType": "int", "minimum": 0 },
+    "refund_id": { "bsonType": "string", "foreignKey": "app-refunds._id" },
+    "handler_id": { "bsonType": "string", "foreignKey": "uni-id-users._id" },
+    "handling_note": { "bsonType": "string", "maxLength": 1000 },
+    "idempotency_key": { "bsonType": "string" },
+    "submitted_at": { "bsonType": "timestamp" },
+    "reviewed_at": { "bsonType": "timestamp" },
+    "closed_at": { "bsonType": "timestamp" },
+    "created_at": { "bsonType": "timestamp", "forceDefaultValue": { "$env": "now" } },
+    "updated_at": { "bsonType": "timestamp", "forceDefaultValue": { "$env": "now" } }
+  }
+}

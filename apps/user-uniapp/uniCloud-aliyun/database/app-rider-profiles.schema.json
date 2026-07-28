@@ -1,0 +1,23 @@
+{
+  "bsonType": "object",
+  "description": "骑手业务资料与用户端公开信息",
+  "required": ["user_id", "rider_no", "display_name", "verify_status", "work_status", "created_at", "updated_at"],
+  "permission": { "read": false, "create": false, "update": false, "delete": false, "count": false },
+  "properties": {
+    "_id": { "bsonType": "string", "description": "骑手ID" },
+    "user_id": { "bsonType": "string", "foreignKey": "uni-id-users._id" },
+    "rider_no": { "bsonType": "string", "description": "骑手编号" },
+    "display_name": { "bsonType": "string", "maxLength": 40 },
+    "avatar_url": { "bsonType": "string" },
+    "mobile_masked": { "bsonType": "string" },
+    "vehicle_type": { "bsonType": "string", "enum": ["BIKE", "E_BIKE", "MOTORCYCLE", "CAR", "OTHER"] },
+    "vehicle_no_masked": { "bsonType": "string" },
+    "verify_status": { "bsonType": "string", "enum": ["PENDING", "VERIFIED", "REJECTED", "SUSPENDED"], "defaultValue": "PENDING" },
+    "work_status": { "bsonType": "string", "enum": ["OFFLINE", "AVAILABLE", "BUSY", "SUSPENDED"], "defaultValue": "OFFLINE" },
+    "rating_avg": { "bsonType": "double", "minimum": 0, "maximum": 5, "defaultValue": 5 },
+    "completed_order_count": { "bsonType": "int", "minimum": 0, "defaultValue": 0 },
+    "created_at": { "bsonType": "timestamp", "forceDefaultValue": { "$env": "now" } },
+    "updated_at": { "bsonType": "timestamp", "forceDefaultValue": { "$env": "now" } },
+    "deleted_at": { "bsonType": "timestamp" }
+  }
+}

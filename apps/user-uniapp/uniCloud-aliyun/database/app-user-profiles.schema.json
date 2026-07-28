@@ -1,0 +1,19 @@
+{
+  "bsonType": "object",
+  "description": "用户业务资料，登录身份由 uni-id-users 管理",
+  "required": ["user_id", "status", "created_at", "updated_at"],
+  "permission": { "read": false, "create": false, "update": false, "delete": false, "count": false },
+  "properties": {
+    "_id": { "bsonType": "string", "description": "业务资料ID" },
+    "user_id": { "bsonType": "string", "foreignKey": "uni-id-users._id", "description": "uni-id用户ID" },
+    "nickname": { "bsonType": "string", "maxLength": 40, "description": "用户昵称" },
+    "avatar_url": { "bsonType": "string", "description": "头像地址" },
+    "mobile_masked": { "bsonType": "string", "description": "脱敏手机号" },
+    "real_name_status": { "bsonType": "string", "enum": ["UNVERIFIED", "PENDING", "VERIFIED", "REJECTED"], "defaultValue": "UNVERIFIED" },
+    "status": { "bsonType": "string", "enum": ["ACTIVE", "DISABLED", "CANCELLED"], "defaultValue": "ACTIVE" },
+    "last_login_at": { "bsonType": "timestamp", "description": "最后登录时间" },
+    "created_at": { "bsonType": "timestamp", "forceDefaultValue": { "$env": "now" } },
+    "updated_at": { "bsonType": "timestamp", "forceDefaultValue": { "$env": "now" } },
+    "deleted_at": { "bsonType": "timestamp", "description": "逻辑删除时间" }
+  }
+}
