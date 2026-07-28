@@ -1,0 +1,425 @@
+<template>
+	<view class="edit-page">
+		<AppPageHeader :title="editing ? '编辑地址' : '新增地址'" />
+
+		<scroll-view class="edit-scroll" scroll-y :show-scrollbar="false">
+			<view class="form-content">
+				<view class="form-card">
+					<view class="form-row" :class="{ error: errors.contact }">
+						<text class="form-label">联系人</text>
+						<input v-model.trim="form.contact" maxlength="12" placeholder="请输入联系人姓名" />
+					</view>
+
+					<view class="form-row" :class="{ error: errors.phone }">
+						<text class="form-label">手机号</text>
+						<input v-model.trim="form.phone" type="number" maxlength="11" placeholder="请输入联系人手机号" />
+					</view>
+
+					<view class="form-row map-row" :class="{ error: errors.area }" @tap="chooseLocation">
+						<text class="form-label">所在地区</text>
+						<view class="location-value">
+							<text :class="{ placeholder: !form.area }">{{ form.area || '点击地图选择' }}</text>
+							<image src="/static/profile/icons/chevron.png" mode="aspectFit" />
+						</view>
+					</view>
+
+					<view class="detail-row" :class="{ error: errors.detail }">
+						<text class="form-label">详细地址</text>
+						<textarea
+							v-model.trim="form.detail"
+							maxlength="80"
+							placeholder="请输入楼栋、门牌号等详细信息"
+						/>
+						<text class="counter">{{ form.detail.length }}/80</text>
+					</view>
+				</view>
+
+				<view class="form-card tag-card">
+					<text class="section-title">地址标签</text>
+					<view class="tag-list">
+						<view
+							v-for="tag in tags"
+							:key="tag.value"
+							class="tag-item"
+							:class="{ active: form.tagType === tag.value }"
+							@tap="setTag(tag)"
+						>
+							<image :src="tag.icon" mode="aspectFit" />
+							<text>{{ tag.label }}</text>
+						</view>
+					</view>
+				</view>
+
+				<view class="form-card default-card">
+					<view>
+						<text>设为默认地址</text>
+						<text>下单时优先使用该地址</text>
+					</view>
+					<switch :checked="form.isDefault" color="#FF6B3D" @change="form.isDefault = $event.detail.value" />
+				</view>
+
+				<view class="privacy-note">
+					<image src="/static/ui-icons/shield.png" mode="aspectFit" />
+					<text>联系人和手机号仅用于配送联系，不会展示给无关人员。</text>
+				</view>
+
+				<button v-if="editing" class="delete-address" hover-class="flow-pressed" @tap="deleteCurrent">
+					删除该地址
+				</button>
+				<view class="form-spacer" />
+			</view>
+		</scroll-view>
+
+		<view class="flow-bottom">
+			<button class="flow-primary save-button" :class="{ disabled: saving }" hover-class="flow-pressed" @tap="saveAddress">
+				{{ saving ? '保存中…' : '保存地址' }}
+			</button>
+		</view>
+	</view>
+</template>
+
+<script>
+import AppPageHeader from '../../../components/app-page-header/app-page-header.vue'
+
+export default {
+	components: { AppPageHeader },
+	data() {
+		return {
+			editing: false,
+			addressId: '',
+			saving: false,
+			errors: {},
+			form: {
+				contact: '',
+				phone: '',
+				area: '',
+				detail: '',
+				label: '家',
+				tagType: 'home',
+				isDefault: false
+			},
+			tags: [
+				{ label: '家', value: 'home', icon: '/static/home/icons/address-home.png' },
+				{ label: '公司', value: 'work', icon: '/static/home/icons/address-work.png' },
+				{ label: '其他', value: 'other', icon: '/static/profile/icons/location.png' }
+			]
+		}
+	},
+	onLoad(query) {
+		if (!query || !query.id) return
+		this.addressId = decodeURIComponent(query.id)
+		this.editing = true
+		const addresses = uni.getStorageSync('user_addresses')
+		const current = Array.isArray(addresses)
+			? addresses.find((item) => String(item.id) === String(this.addressId))
+			: null
+		if (current) this.form = { ...this.form, ...current }
+	},
+	onShow() {
+		const selected = uni.getStorageSync('selected_address')
+		if (!selected || selected.role !== 'address_form') return
+		this.form.area = selected.name
+		if (!this.form.detail && selected.detail) this.form.detail = selected.detail
+		this.errors = { ...this.errors, area: false }
+		uni.removeStorageSync('selected_address')
+	},
+	methods: {
+		setTag(tag) {
+			this.form.tagType = tag.value
+			this.form.label = tag.label
+		},
+		chooseLocation() {
+			uni.setStorageSync('address_role', 'address_form')
+			uni.navigateTo({ url: '/pages/address/map-picker/index' })
+		},
+		validate() {
+			const phoneValid = /^1\d{10}$/.test(this.form.phone)
+			this.errors = {
+				contact: !this.form.contact,
+				phone: !phoneValid,
+				area: !this.form.area,
+				detail: !this.form.detail
+			}
+			if (!this.form.contact) return '请输入联系人姓名'
+			if (!phoneValid) return '请输入正确的手机号'
+			if (!this.form.area) return '请选择所在地区'
+			if (!this.form.detail) return '请输入详细地址'
+			return ''
+		},
+		saveAddress() {
+			if (this.saving) return
+			const errorMessage = this.validate()
+			if (errorMessage) {
+				uni.showToast({ title: errorMessage, icon: 'none' })
+				return
+			}
+
+			this.saving = true
+			const stored = uni.getStorageSync('user_addresses')
+			const addresses = Array.isArray(stored) ? [...stored] : []
+			const id = this.editing ? this.addressId : 'address-' + Date.now()
+			const nextAddress = { ...this.form, id }
+
+			if (nextAddress.isDefault) {
+				addresses.forEach((item) => {
+					item.isDefault = false
+				})
+			}
+
+			const index = addresses.findIndex((item) => String(item.id) === String(id))
+			if (index >= 0) addresses.splice(index, 1, nextAddress)
+			else addresses.push(nextAddress)
+
+			if (!addresses.some((item) => item.isDefault)) nextAddress.isDefault = true
+			uni.setStorageSync('user_addresses', addresses)
+			setTimeout(() => {
+				this.saving = false
+				uni.showToast({ title: '地址已保存', icon: 'success' })
+				setTimeout(() => uni.navigateBack(), 350)
+			}, 300)
+		},
+		deleteCurrent() {
+			uni.showModal({
+				title: '删除地址',
+				content: '删除后无法恢复，确定继续吗？',
+				confirmColor: '#ba1a1a',
+				success: (result) => {
+					if (!result.confirm) return
+					const stored = uni.getStorageSync('user_addresses')
+					const addresses = Array.isArray(stored)
+						? stored.filter((item) => String(item.id) !== String(this.addressId))
+						: []
+					if (this.form.isDefault && addresses.length) addresses[0].isDefault = true
+					uni.setStorageSync('user_addresses', addresses)
+					uni.showToast({ title: '地址已删除', icon: 'none' })
+					setTimeout(() => uni.navigateBack(), 300)
+				}
+			})
+		}
+	}
+}
+</script>
+
+<style scoped>
+.edit-page {
+	height: 100vh;
+	overflow: hidden;
+	color: #121b2e;
+	background: #f9f9ff;
+	font-family: -apple-system, BlinkMacSystemFont, "PingFang SC", "Microsoft YaHei", sans-serif;
+}
+
+.edit-scroll {
+	height: calc(100vh - var(--status-bar-height) - 96rpx);
+	box-sizing: border-box;
+}
+
+.form-content {
+	padding: 24rpx 32rpx 180rpx;
+}
+
+.form-card {
+	margin-bottom: 24rpx;
+	padding: 0 30rpx;
+	overflow: hidden;
+	border: 2rpx solid #e1e8ff;
+	border-radius: 24rpx;
+	background: #ffffff;
+	box-shadow: 0 12rpx 32rpx rgba(23, 32, 51, 0.05);
+}
+
+.form-row {
+	min-height: 112rpx;
+	display: flex;
+	align-items: center;
+	border-bottom: 2rpx solid #edf0ff;
+}
+
+.form-label {
+	width: 160rpx;
+	flex: 0 0 160rpx;
+	color: #59413a;
+	font-size: 27rpx;
+	font-weight: 700;
+}
+
+.form-row input {
+	min-width: 0;
+	flex: 1;
+	color: #121b2e;
+	font-size: 27rpx;
+	text-align: right;
+}
+
+.location-value {
+	min-width: 0;
+	flex: 1;
+	display: flex;
+	align-items: center;
+	justify-content: flex-end;
+}
+
+.location-value text {
+	max-width: 390rpx;
+	overflow: hidden;
+	font-size: 26rpx;
+	text-align: right;
+	white-space: nowrap;
+	text-overflow: ellipsis;
+}
+
+.location-value .placeholder {
+	color: #9b8c87;
+}
+
+.location-value image {
+	width: 24rpx;
+	height: 24rpx;
+	margin-left: 15rpx;
+	background: transparent;
+}
+
+.detail-row {
+	position: relative;
+	min-height: 210rpx;
+	padding: 30rpx 0;
+	box-sizing: border-box;
+	display: flex;
+	align-items: flex-start;
+}
+
+.detail-row textarea {
+	width: auto;
+	min-width: 0;
+	height: 130rpx;
+	flex: 1;
+	color: #121b2e;
+	font-size: 26rpx;
+	line-height: 1.6;
+}
+
+.counter {
+	position: absolute;
+	right: 0;
+	bottom: 18rpx;
+	color: #a49691;
+	font-size: 20rpx;
+}
+
+.error {
+	box-shadow: inset 5rpx 0 0 #e14b4b;
+}
+
+.tag-card {
+	padding: 30rpx;
+}
+
+.section-title {
+	display: block;
+	margin-bottom: 24rpx;
+	font-size: 29rpx;
+	font-weight: 800;
+}
+
+.tag-list {
+	display: flex;
+	gap: 18rpx;
+}
+
+.tag-item {
+	height: 82rpx;
+	flex: 1;
+	display: flex;
+	align-items: center;
+	justify-content: center;
+	gap: 10rpx;
+	border: 2rpx solid #e1e8ff;
+	border-radius: 19rpx;
+	color: #66514b;
+	background: #f9f9ff;
+	font-size: 25rpx;
+}
+
+.tag-item.active {
+	border-color: #ff6b3d;
+	color: #ae3203;
+	background: #fff0ec;
+	font-weight: 700;
+}
+
+.tag-item image {
+	width: 34rpx;
+	height: 34rpx;
+	background: transparent;
+}
+
+.default-card {
+	min-height: 130rpx;
+	padding: 0 30rpx;
+	display: flex;
+	align-items: center;
+	justify-content: space-between;
+}
+
+.default-card > view {
+	display: flex;
+	flex-direction: column;
+}
+
+.default-card > view text:first-child {
+	font-size: 28rpx;
+	font-weight: 700;
+}
+
+.default-card > view text:last-child {
+	margin-top: 8rpx;
+	color: #8d7169;
+	font-size: 22rpx;
+}
+
+.privacy-note {
+	padding: 20rpx 24rpx;
+	display: flex;
+	align-items: flex-start;
+	gap: 14rpx;
+	border-radius: 18rpx;
+	color: #006c45;
+	background: #eaf7f2;
+	font-size: 22rpx;
+	line-height: 1.5;
+}
+
+.privacy-note image {
+	width: 34rpx;
+	height: 34rpx;
+	flex: 0 0 34rpx;
+	background: transparent;
+}
+
+.delete-address {
+	height: 88rpx;
+	margin-top: 30rpx;
+	border: 2rpx solid #edc8c4;
+	border-radius: 46rpx;
+	color: #ba1a1a;
+	background: #ffffff;
+	font-size: 27rpx;
+	font-weight: 700;
+}
+
+.delete-address::after {
+	border: 0;
+}
+
+.form-spacer {
+	height: 20rpx;
+}
+
+.save-button {
+	width: 100%;
+}
+
+.save-button.disabled {
+	opacity: 0.55;
+}
+</style>

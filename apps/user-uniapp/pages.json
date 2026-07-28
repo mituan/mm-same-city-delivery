@@ -1,0 +1,150 @@
+{
+	"pages": [
+		{
+			"path": "pages/home/index",
+			"style": {
+				"navigationStyle": "custom",
+				"navigationBarTitleText": "同城快送"
+			}
+		},
+		{
+			"path": "pages/orders/index",
+			"style": {
+				"navigationStyle": "custom",
+				"navigationBarTitleText": "订单"
+			}
+		},
+		{
+			"path": "pages/profile/index",
+			"style": {
+				"navigationStyle": "custom",
+				"navigationBarTitleText": "我的"
+			}
+		},
+		{
+			"path": "pages/order/create-send/index",
+			"style": {
+				"navigationStyle": "custom",
+				"navigationBarTitleText": "帮我送"
+			}
+		},
+		{
+			"path": "pages/address/map-picker/index",
+			"style": {
+				"navigationStyle": "custom",
+				"navigationBarTitleText": "地图选点"
+			}
+		},
+		{
+			"path": "pages/address/list/index",
+			"style": {
+				"navigationStyle": "custom",
+				"navigationBarTitleText": "地址管理"
+			}
+		},
+		{
+			"path": "pages/address/edit/index",
+			"style": {
+				"navigationStyle": "custom",
+				"navigationBarTitleText": "新增编辑地址"
+			}
+		},
+		{
+			"path": "pages/order/confirm/index",
+			"style": {
+				"navigationStyle": "custom",
+				"navigationBarTitleText": "确认订单"
+			}
+		},
+		{
+			"path": "pages/payment/index",
+			"style": {
+				"navigationStyle": "custom",
+				"navigationBarTitleText": "订单支付"
+			}
+		},
+		{
+			"path": "pages/order/waiting/index",
+			"style": {
+				"navigationStyle": "custom",
+				"navigationBarTitleText": "等待骑手接单"
+			}
+		},
+		{
+			"path": "pages/order/detail/index",
+			"style": {
+				"navigationStyle": "custom",
+				"navigationBarTitleText": "订单详情"
+			}
+		},
+		{
+			"path": "pages/order/delivery-map/index",
+			"style": {
+				"navigationStyle": "custom",
+				"navigationBarTitleText": "配送地图"
+			}
+		},
+		{
+			"path": "pages/order/cancel/index",
+			"style": {
+				"navigationStyle": "custom",
+				"navigationBarTitleText": "取消订单"
+			}
+		},
+		{
+			"path": "pages/order/complete/index",
+			"style": {
+				"navigationStyle": "custom",
+				"navigationBarTitleText": "确认完成"
+			}
+		},
+		{
+			"path": "pages/order/review/index",
+			"style": {
+				"navigationStyle": "custom",
+				"navigationBarTitleText": "订单评价"
+			}
+		},
+		{
+			"path": "pages/after-sale/apply/index",
+			"style": {
+				"navigationStyle": "custom",
+				"navigationBarTitleText": "申请售后"
+			}
+		},
+		{
+			"path": "pages/after-sale/detail/index",
+			"style": {
+				"navigationStyle": "custom",
+				"navigationBarTitleText": "售后详情"
+			}
+		}
+	],
+	"globalStyle": {
+		"navigationBarTextStyle": "black",
+		"navigationBarTitleText": "同城快送",
+		"navigationBarBackgroundColor": "#F9F9FF",
+		"backgroundColor": "#F9F9FF"
+	},
+	"tabBar": {
+		"color": "#59413A",
+		"selectedColor": "#FF6B3D",
+		"backgroundColor": "#FFFFFF",
+		"borderStyle": "white",
+		"list": [
+			{
+				"pagePath": "pages/home/index",
+				"text": "首页"
+			},
+			{
+				"pagePath": "pages/orders/index",
+				"text": "订单"
+			},
+			{
+				"pagePath": "pages/profile/index",
+				"text": "我的"
+			}
+		]
+	},
+	"uniIdRouter": {}
+}

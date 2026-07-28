@@ -1,0 +1,68 @@
+# macOS / Windows
+.DS_Store
+._*
+Thumbs.db
+Desktop.ini
+
+# IDE / editor local settings
+.vscode/
+.idea/
+.fleet/
+*.swp
+*.swo
+*~
+
+# Local documentation, prototypes, and source archives
+/does/
+*.zip
+*.tar
+*.tar.gz
+*.tgz
+
+# Dependencies
+node_modules/
+.pnpm-store/
+.npm/
+.yarn/
+
+# Environment variables and local secrets
+.env
+.env.*
+!.env.example
+!.env.*.example
+
+# Logs
+logs/
+*.log
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+pnpm-debug.log*
+
+# Build and test outputs
+dist/
+build/
+coverage/
+*.tsbuildinfo
+
+# Tool caches and temporary files
+.cache/
+.temp/
+.tmp/
+.turbo/
+.vite/
+.eslintcache
+tmp/
+temp/
+*.tmp
+
+# uni-app / HBuilderX generated and machine-local files
+**/unpackage/
+**/.hbuilderx/
+**/project.private.config.json
+
+# Mobile packaging outputs
+*.apk
+*.aab
+*.ipa
+*.dSYM
