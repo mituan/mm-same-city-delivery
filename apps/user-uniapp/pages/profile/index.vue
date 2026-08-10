@@ -3,9 +3,10 @@
 		<view class="profile-header">
 			<view class="top-safe"></view>
 			<view v-if="isLoggedIn" class="user-profile" @tap="showProfile">
-				<image class="avatar" src="/static/profile/avatar.png" mode="aspectFill" />
+				<image class="avatar" :src="avatarUrl||'/static/profile/avatar.png'" mode="aspectFill" />
 				<view class="user-info">
-					<text class="phone">138****5678</text>
+					<text class="phone">{{ nickname || '点击完善用户信息' }}</text>
+					<text class="phone">{{ mobile }}</text>
 					<view class="verified">
 						<image class="verified-image png-icon" src="/static/profile/icons/verified.png" mode="aspectFit" />
 						<text>手机号已验证</text>
@@ -76,6 +77,9 @@ export default {
 	data() {
 		return {
 			isLoggedIn: false,
+			avatarUrl:null,
+			nickname:null,
+			mobile:null,
 			orderEntries: [
 				{ label: '全部', type: 'all', icon: 'receipt', count: 0 },
 				{ label: '进行中', type: 'processing', icon: 'truck', count: 2 },
@@ -96,12 +100,22 @@ export default {
 			]
 		}
 	},
+	onLoad() {
+		let myProfile= uni.getStorageSync('myProfile').profile || uni.getStorageSync('myProfile');
+		this.avatarUrl = myProfile.avatar_url;
+		this.nickname = myProfile.nickname;
+		this.mobile = myProfile.mobile_masked;
+		console.log('onLoad======>',myProfile)
+	},
 	onShow() {
 		uni.hideTabBar({ animation: false })
 		this.isLoggedIn = Boolean(uni.getStorageSync('uni_id_token') || uni.getStorageSync('demo_auth_session'))
 	},
+	
 	methods: {
-		showProfile() { uni.showToast({ title: '个人资料', icon: 'none' }) },
+		showProfile() { 
+			uni.navigateTo({ url: '/pages/profile/edit/index' })
+		},
 		login() { uni.navigateTo({ url: '/pages/auth/login/index' }) },
 		openOrders(type) {
 			uni.setStorageSync('order_active_tab', type)
@@ -129,7 +143,7 @@ export default {
 				confirmColor: '#ba1a1a',
 				success: result => {
 					if (!result.confirm) return
-					;['uni_id_token', 'uni_id_token_expired', 'user_info', 'demo_auth_session'].forEach(key => uni.removeStorageSync(key))
+					['uni_id_token', 'uni_id_token_expired', 'user_info', 'demo_auth_session','myProfile'].forEach(key => uni.removeStorageSync(key))
 					this.isLoggedIn = false
 					uni.showToast({ title: '已退出登录', icon: 'none' })
 				}

@@ -8,6 +8,13 @@
 			}
 		},
 		{
+			"path": "pages/profile/edit/index",
+			"style": {
+				"navigationStyle": "custom",
+				"navigationBarTitleText": "个人信息"
+			}
+		},
+		{
 			"path": "pages/home/index",
 			"style": {
 				"navigationStyle": "custom",
@@ -28,6 +35,7 @@
 				"navigationBarTitleText": "我的"
 			}
 		},
+
 
 		{
 			"path": "pages/order/create-send/index",

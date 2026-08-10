@@ -73,6 +73,7 @@ export default {
 			if (this.places.length) this.selected = this.places[0]
 		},
 		handleRegionChange(event) {
+			console.log('event====》',event)
 			if (event.type === 'end') this.selected = { name: '地图中心位置', detail: '成都市高新区 · 请确认详细地址' }
 		},
 		confirmLocation() {

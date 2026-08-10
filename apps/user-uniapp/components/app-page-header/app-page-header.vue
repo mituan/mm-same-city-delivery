@@ -5,7 +5,7 @@
 			<view class="app-page-header__back" hover-class="app-page-header__pressed" @tap="goBack">
 				<image src="/static/orders/icons/back.png" mode="aspectFit" />
 			</view>
-			<text class="app-page-header__title">{{ title }}111</text>
+			<text class="app-page-header__title">{{ title }}</text>
 			<view
 				class="app-page-header__holder"
 				:class="{ 'app-page-header__right': rightText }"
