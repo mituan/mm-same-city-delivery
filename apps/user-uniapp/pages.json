@@ -1,5 +1,12 @@
 {
 	"pages": [
+		// {
+		// 	"path": "pages/address/list/index",
+		// 	"style": {
+		// 		"navigationStyle": "custom",
+		// 		"navigationBarTitleText": "地址管理"
+		// 	}
+		// },
 		{
 			"path": "pages/auth/login/index",
 			"style": {

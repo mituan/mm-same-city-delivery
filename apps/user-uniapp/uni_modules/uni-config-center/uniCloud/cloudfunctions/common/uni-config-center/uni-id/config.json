@@ -1,0 +1,17 @@
+{
+  "dcloudAppid": "__UNI__8E1C574",
+  "isDefaultConfig": true,
+  "tokenSecret": "60689183-3a8b-479a-ba17-bc49976717d2",
+  "tokenExpiresIn": 7200,
+  "tokenExpiresThreshold": 1200,
+  "passwordErrorLimit": 6,
+  "passwordErrorRetryTime": 3600,
+  "mp-weixin": {
+    "oauth": {
+      "weixin": {
+        "appid": "wx34daea0a2ee79f63",
+        "appsecret": "ff22554a0969af1907b44554c443f3d9"
+      }
+    }
+  }
+}

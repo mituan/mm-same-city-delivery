@@ -1,33 +1,24 @@
 <template>
 	<view class="address-page">
-		<AppPageHeader
-			title="地址管理"
-			:right-text="addresses.length ? (managing ? '完成' : '管理') : ''"
-			@right="managing = !managing"
-		/>
-
+		<AppPageHeader title="地址管理" :right-text="addresses.length ? (managing ? '完成' : '管理') : ''"
+			@right="managing = !managing" />
 		<scroll-view class="address-scroll" scroll-y :show-scrollbar="false">
 			<view v-if="addresses.length" class="address-list">
-				<view
-					v-for="address in addresses"
-					:key="address.id"
-					class="address-card"
-					hover-class="address-card-pressed"
-					@tap="selectAddress(address)"
-				>
-					<view class="address-badge" :class="'badge-' + address.tagType">
+				<view v-for="address in addresses" :key="address._id" class="address-card"
+					hover-class="address-card-pressed" >
+					<view class="address-badge" :class="tagClass(address.tag)">
 						<image :src="tagIcon(address)" mode="aspectFit" />
 					</view>
 
 					<view class="address-content">
 						<view class="address-heading">
-							<text class="address-name">{{ address.label }}</text>
-							<text v-if="address.isDefault" class="default-tag">默认</text>
+							<text class="address-name">{{ tagLabel(address.tag) }}</text>
+							<text v-if="address.is_default" class="default-tag">默认</text>
 						</view>
-						<text class="address-line">{{ address.area }} {{ address.detail }}</text>
+						<text class="address-line">{{ address.place_name }} {{ address.door_no }}</text>
 						<view class="contact-line">
-							<text>{{ address.contact }}</text>
-							<text>{{ maskPhone(address.phone) }}</text>
+							<text>{{ address.contact_name }}</text>
+							<text>{{ address.contact_phone_masked }}</text>
 						</view>
 					</view>
 
@@ -65,97 +56,116 @@
 
 <script>
 import AppPageHeader from '../../../components/app-page-header/app-page-header.vue'
-
+const addressCo = uniCloud.importObject('address-co', {
+	customUI: true
+})
 export default {
 	components: { AppPageHeader },
 	data() {
 		return {
 			addresses: [],
 			managing: false,
-			selectMode: false
 		}
 	},
 	onLoad(query) {
-		this.selectMode = query && query.select === '1'
 	},
 	onShow() {
 		this.loadAddresses()
 	},
 	methods: {
-		defaultAddresses() {
-			return [
-				{
-					id: 'home',
-					label: '家',
-					tagType: 'home',
-					contact: '张三',
-					phone: '13812345678',
-					area: '成都市高新区 天府大道中段500号',
-					detail: '东方希望天祥广场 A座 1204',
-					isDefault: true
-				},
-				{
-					id: 'work',
-					label: '公司',
-					tagType: 'work',
-					contact: '李四',
-					phone: '13987651234',
-					area: '成都市高新区 天华二路81号',
-					detail: '天府软件园 E区 12栋 8楼',
-					isDefault: false
-				}
-			]
-		},
-		loadAddresses() {
-			const saved = uni.getStorageSync('user_addresses')
-			if (Array.isArray(saved)) {
-				this.addresses = saved
-				return
+		normalizeStoredAddress(address = {}) {
+			const longitude = Number(address.longitude)
+			const latitude = Number(address.latitude)
+			const tag = String(address.tag || 'OTHER').toUpperCase()
+
+			return {
+				_id: String(address._id || ''),
+				contact_name: String(address.contact_name || ''),
+				contact_phone_masked: String(address.contact_phone_masked || ''),
+				city_code: String(address.city_code || ''),
+				city_name: String(address.city_name || ''),
+				district_code: String(address.district_code || ''),
+				district_name: String(address.district_name || ''),
+				place_name: String(address.place_name || ''),
+				detail_address: String(address.detail_address || ''),
+				door_no: String(address.door_no || ''),
+				longitude: Number.isFinite(longitude) ? longitude : null,
+				latitude: Number.isFinite(latitude) ? latitude : null,
+				tag: ['HOME', 'COMPANY', 'SCHOOL', 'OTHER'].includes(tag) ? tag : 'OTHER',
+				custom_tag: String(address.custom_tag || ''),
+				is_default: address.is_default === true,
+				serviceable: address.serviceable,
+				validated_at: address.validated_at,
+				created_at: address.created_at,
+				updated_at: address.updated_at
 			}
-			this.addresses = this.defaultAddresses()
-			uni.setStorageSync('user_addresses', this.addresses)
+		},
+
+		async loadAddresses() {
+			try {
+				const params = {
+					page: 1,
+					page_size: 50
+				}
+				const addressTemp = await addressCo.getMyAddresses(params)
+				console.log('addressTemp=====>', addressTemp)
+				if (!addressTemp || addressTemp.errCode !== 0) {
+					throw new Error(addressTemp?.errMsg || '地址加载失败')
+				}
+
+				const addressList = Array.isArray(addressTemp.addresses) ? addressTemp.addresses : []
+				this.addresses = addressList.map((address) => this.normalizeStoredAddress(address))
+			} catch (error) {
+				uni.showToast({ title: error.errMsg || error.message || '地址加载失败', icon: 'none' })
+			}
 		},
 		tagIcon(address) {
-			if (address.tagType === 'work') return '/static/home/icons/address-work.png'
-			if (address.tagType === 'home') return '/static/home/icons/address-home.png'
+			if (address.tag === 'COMPANY') return '/static/home/icons/address-work.png'
+			if (address.tag === 'HOME') return '/static/home/icons/address-home.png'
 			return '/static/profile/icons/location.png'
 		},
-		maskPhone(phone) {
-			const value = String(phone || '')
-			if (value.length !== 11) return value
-			return value.slice(0, 3) + '****' + value.slice(7)
+		tagLabel(tag) {
+			return { HOME: '家', COMPANY: '公司', SCHOOL: '学校', OTHER: '其他' }[tag] || '其他'
+		},
+		tagClass(tag) {
+			return { HOME: 'badge-home', COMPANY: 'badge-work', SCHOOL: 'badge-other', OTHER: 'badge-other' }[tag] || 'badge-other'
 		},
 		addAddress() {
 			uni.navigateTo({ url: '/pages/address/edit/index' })
 		},
 		editAddress(address) {
-			uni.navigateTo({ url: '/pages/address/edit/index?id=' + encodeURIComponent(address.id) })
-		},
-		selectAddress(address) {
-			if (!this.selectMode) {
-				this.editAddress(address)
-				return
-			}
-			uni.setStorageSync('selected_address', {
-				role: uni.getStorageSync('address_role') || 'delivery',
-				name: address.area + ' ' + address.detail,
-				detail: address.contact + ' ' + this.maskPhone(address.phone)
+			uni.navigateTo({
+				url: '/pages/address/edit/index',
+				success: (res) => {
+					res.eventChannel.emit('addressToEditId', address._id)
+				}
 			})
-			uni.removeStorageSync('address_role')
-			uni.navigateBack()
 		},
-		deleteAddress(address) {
+		async deleteAddress(address) {
 			uni.showModal({
 				title: '删除地址',
-				content: '确定删除“' + address.label + '”地址吗？',
+				content: '确定删除“' + this.tagLabel(address.tag) + '”地址吗？',
 				confirmColor: '#ba1a1a',
-				success: (result) => {
+				success: async (result) => {
 					if (!result.confirm) return
-					const next = this.addresses.filter((item) => item.id !== address.id)
-					if (address.isDefault && next.length) next[0].isDefault = true
-					this.addresses = next
-					uni.setStorageSync('user_addresses', next)
-					uni.showToast({ title: '地址已删除', icon: 'none' })
+
+					try {
+						const deleteResult = await addressCo.deleteAddress(address._id)
+						if (!deleteResult || deleteResult.errCode !== 0) {
+							throw new Error(deleteResult?.errMsg || '地址删除失败')
+						}
+
+						uni.showToast({
+							title: deleteResult.errMsg || '地址删除成功',
+							icon: 'success'
+						})
+						await this.loadAddresses()
+					} catch (error) {
+						uni.showToast({
+							title: error.errMsg || error.message || '地址删除失败',
+							icon: 'none'
+						})
+					}
 				}
 			})
 		}
@@ -337,7 +347,7 @@ export default {
 	flex-direction: column;
 }
 
-.empty-address > image {
+.empty-address>image {
 	width: 300rpx;
 	height: 300rpx;
 	background: transparent;
@@ -365,6 +375,9 @@ export default {
 	background: #ff6b3d;
 	font-size: 27rpx;
 	font-weight: 800;
+	display: flex;
+	align-items: center;
+	justify-content: center;
 }
 
 .empty-add::after {

@@ -1,49 +1,39 @@
 <template>
 	<view class="edit-page">
 		<AppPageHeader :title="editing ? '编辑地址' : '新增地址'" />
-
 		<scroll-view class="edit-scroll" scroll-y :show-scrollbar="false">
 			<view class="form-content">
 				<view class="form-card">
-					<view class="form-row" :class="{ error: errors.contact }">
+					<view class="form-row" :class="{ error: errors.contact_name }">
 						<text class="form-label">联系人</text>
-						<input v-model.trim="form.contact" maxlength="12" placeholder="请输入联系人姓名" />
+						<input v-model.trim="form.contact_name" maxlength="30" placeholder="请输入联系人姓名" />
 					</view>
 
-					<view class="form-row" :class="{ error: errors.phone }">
+					<view class="form-row" :class="{ error: errors.contact_phone }">
 						<text class="form-label">手机号</text>
-						<input v-model.trim="form.phone" type="number" maxlength="11" placeholder="请输入联系人手机号" />
+						<input v-model.trim="form.contact_phone" type="number" maxlength="11" placeholder="请输入联系人手机号" />
 					</view>
 
-					<view class="form-row map-row" :class="{ error: errors.area }" @tap="chooseLocation">
+					<view class="form-row map-row" :class="{ error: errors.place_name }" @tap="chooseLocation">
 						<text class="form-label">所在地区</text>
 						<view class="location-value">
-							<text :class="{ placeholder: !form.area }">{{ form.area || '点击地图选择' }}</text>
+							<text :class="{ placeholder: !form.place_name }">{{ form.place_name || '点击地图选择' }}</text>
 							<image src="/static/profile/icons/chevron.png" mode="aspectFit" />
 						</view>
 					</view>
 
-					<view class="detail-row" :class="{ error: errors.detail }">
+					<view class="detail-row" :class="{ error: errors.door_no }">
 						<text class="form-label">详细地址</text>
-						<textarea
-							v-model.trim="form.detail"
-							maxlength="80"
-							placeholder="请输入楼栋、门牌号等详细信息"
-						/>
-						<text class="counter">{{ form.detail.length }}/80</text>
+						<textarea v-model.trim="form.door_no" maxlength="80" placeholder="请输入楼栋、门牌号等详细信息" />
+						<text class="counter">{{ form.door_no.length }}/80</text>
 					</view>
 				</view>
 
 				<view class="form-card tag-card">
 					<text class="section-title">地址标签</text>
 					<view class="tag-list">
-						<view
-							v-for="tag in tags"
-							:key="tag.value"
-							class="tag-item"
-							:class="{ active: form.tagType === tag.value }"
-							@tap="setTag(tag)"
-						>
+						<view v-for="tag in tags" :key="tag.value" class="tag-item"
+							:class="{ active: form.tag === tag.value }" @tap="setTag(tag)">
 							<image :src="tag.icon" mode="aspectFit" />
 							<text>{{ tag.label }}</text>
 						</view>
@@ -55,7 +45,8 @@
 						<text>设为默认地址</text>
 						<text>下单时优先使用该地址</text>
 					</view>
-					<switch :checked="form.isDefault" color="#FF6B3D" @change="form.isDefault = $event.detail.value" />
+					<switch :checked="form.is_default" color="#FF6B3D"
+						@change="form.is_default = $event.detail.value" />
 				</view>
 
 				<view class="privacy-note">
@@ -63,15 +54,16 @@
 					<text>联系人和手机号仅用于配送联系，不会展示给无关人员。</text>
 				</view>
 
-				<button v-if="editing" class="delete-address" hover-class="flow-pressed" @tap="deleteCurrent">
+				<!-- <button v-if="editing" class="delete-address" hover-class="flow-pressed" @tap="deleteCurrent">
 					删除该地址
-				</button>
+				</button> -->
 				<view class="form-spacer" />
 			</view>
 		</scroll-view>
 
 		<view class="flow-bottom">
-			<button class="flow-primary save-button" :class="{ disabled: saving }" hover-class="flow-pressed" @tap="saveAddress">
+			<button class="flow-primary save-button" :class="{ disabled: saving }" hover-class="flow-pressed"
+				@tap="saveAddress">
 				{{ saving ? '保存中…' : '保存地址' }}
 			</button>
 		</view>
@@ -80,7 +72,9 @@
 
 <script>
 import AppPageHeader from '../../../components/app-page-header/app-page-header.vue'
-
+const addressCo = uniCloud.importObject('address-co', {
+	customUI: true
+})
 export default {
 	components: { AppPageHeader },
 	data() {
@@ -90,112 +84,172 @@ export default {
 			saving: false,
 			errors: {},
 			form: {
-				contact: '',
-				phone: '',
-				area: '',
-				detail: '',
-				label: '家',
-				tagType: 'home',
-				isDefault: false
+				contact_name: '',
+				contact_phone: '',
+				city_code: '',
+				city_name: '',
+				district_code: '',
+				district_name: '',
+				place_name: '',
+				detail_address: '',
+				door_no: '',
+				longitude: null,
+				latitude: null,
+				tag: 'HOME',
+				custom_tag: '',
+				is_default: false
 			},
 			tags: [
-				{ label: '家', value: 'home', icon: '/static/home/icons/address-home.png' },
-				{ label: '公司', value: 'work', icon: '/static/home/icons/address-work.png' },
-				{ label: '其他', value: 'other', icon: '/static/profile/icons/location.png' }
+				{ label: '家', value: 'HOME', icon: '/static/home/icons/address-home.png' },
+				{ label: '公司', value: 'COMPANY', icon: '/static/home/icons/address-work.png' },
+				{ label: '其他', value: 'OTHER', icon: '/static/profile/icons/location.png' }
 			]
 		}
 	},
-	onLoad(query) {
-		if (!query || !query.id) return
-		this.addressId = decodeURIComponent(query.id)
-		this.editing = true
-		const addresses = uni.getStorageSync('user_addresses')
-		const current = Array.isArray(addresses)
-			? addresses.find((item) => String(item.id) === String(this.addressId))
-			: null
-		if (current) this.form = { ...this.form, ...current }
-	},
-	onShow() {
-		const selected = uni.getStorageSync('selected_address')
-		if (!selected || selected.role !== 'address_form') return
-		this.form.area = selected.name
-		if (!this.form.detail && selected.detail) this.form.detail = selected.detail
-		this.errors = { ...this.errors, area: false }
-		uni.removeStorageSync('selected_address')
+	onLoad() {
+		this.editing = false;
+
+		//拿去上一个页面的参数
+		const eventChannel = this.getOpenerEventChannel()
+		eventChannel.on('addressToEditId', (_id) => {
+			this.loadAddressDetail(_id);
+		})
 	},
 	methods: {
-		setTag(tag) {
-			this.form.tagType = tag.value
-			this.form.label = tag.label
+		/**
+		 * 获取 某id 的详细地址表单 - 用于编辑
+		 * @param _id 点击的编辑表单_id
+		 */
+		async loadAddressDetail(_id) {
+			try {
+				const addressTemp = await addressCo.getAddressDetail(_id)
+				if (!addressTemp || addressTemp.errCode !== 0) {
+					throw new Error(addressTemp?.errMsg || '地址详情加载失败')
+				}
+
+				const addressResult = addressTemp.address
+				this.editing = true
+				this.addressId = addressResult._id
+				this.form = {
+					...this.form,
+					contact_name: addressResult.contact_name,
+					contact_phone: addressResult.contact_phone || '',
+					city_code: addressResult.city_code,
+					city_name: addressResult.city_name,
+					district_code: addressResult.district_code,
+					district_name: addressResult.district_name,
+					place_name: addressResult.place_name,
+					detail_address: addressResult.detail_address,
+					door_no: addressResult.door_no,
+					longitude: addressResult.longitude,
+					latitude: addressResult.latitude,
+					tag: addressResult.tag,
+					custom_tag: addressResult.custom_tag || '',
+					is_default: addressResult.is_default
+				}
+			} catch (error) {
+				uni.showToast({
+					title: error.errMsg || error.message || '地址详情加载失败',
+					icon: 'none'
+				})
+			}
 		},
+		setTag(tag) {
+			this.form.tag = tag.value
+		},
+		/*
+		 * 选择所在地区 - 地图页
+		 */
 		chooseLocation() {
 			uni.setStorageSync('address_role', 'address_form')
-			uni.navigateTo({ url: '/pages/address/map-picker/index' })
+			uni.navigateTo({
+				url: '/pages/address/map-picker/index',
+				events: {
+					selected_address: (address) => {
+						this.form = { ...this.form, ...address };
+					}
+				}
+			})
+
 		},
+		/**
+		 * 表单字段校验
+		 */
 		validate() {
-			const phoneValid = /^1\d{10}$/.test(this.form.phone)
+			const phoneValid = /^1\d{10}$/.test(this.form.contact_phone)
+			const locationValid = Boolean(
+				this.form.city_code &&
+				this.form.city_name &&
+				this.form.place_name &&
+				this.form.detail_address &&
+				Number.isFinite(this.form.latitude) &&
+				Number.isFinite(this.form.longitude)
+			)
 			this.errors = {
-				contact: !this.form.contact,
-				phone: !phoneValid,
-				area: !this.form.area,
-				detail: !this.form.detail
+				contact_name: !this.form.contact_name,
+				contact_phone: !phoneValid,
+				place_name: !locationValid,
+				door_no: !this.form.door_no
 			}
-			if (!this.form.contact) return '请输入联系人姓名'
+			if (!this.form.contact_name) return '请输入联系人姓名'
 			if (!phoneValid) return '请输入正确的手机号'
-			if (!this.form.area) return '请选择所在地区'
-			if (!this.form.detail) return '请输入详细地址'
+			if (!locationValid) return '地址信息不完整，请重新选择'
+			if (!this.form.door_no) return '请输入详细地址'
 			return ''
 		},
-		saveAddress() {
+		/**
+		 * 保存地址
+		 */
+		async saveAddress() {
 			if (this.saving) return
 			const errorMessage = this.validate()
 			if (errorMessage) {
 				uni.showToast({ title: errorMessage, icon: 'none' })
 				return
 			}
-
-			this.saving = true
-			const stored = uni.getStorageSync('user_addresses')
-			const addresses = Array.isArray(stored) ? [...stored] : []
-			const id = this.editing ? this.addressId : 'address-' + Date.now()
-			const nextAddress = { ...this.form, id }
-
-			if (nextAddress.isDefault) {
-				addresses.forEach((item) => {
-					item.isDefault = false
-				})
-			}
-
-			const index = addresses.findIndex((item) => String(item.id) === String(id))
-			if (index >= 0) addresses.splice(index, 1, nextAddress)
-			else addresses.push(nextAddress)
-
-			if (!addresses.some((item) => item.isDefault)) nextAddress.isDefault = true
-			uni.setStorageSync('user_addresses', addresses)
-			setTimeout(() => {
-				this.saving = false
-				uni.showToast({ title: '地址已保存', icon: 'success' })
-				setTimeout(() => uni.navigateBack(), 350)
-			}, 300)
-		},
-		deleteCurrent() {
-			uni.showModal({
-				title: '删除地址',
-				content: '删除后无法恢复，确定继续吗？',
-				confirmColor: '#ba1a1a',
-				success: (result) => {
-					if (!result.confirm) return
-					const stored = uni.getStorageSync('user_addresses')
-					const addresses = Array.isArray(stored)
-						? stored.filter((item) => String(item.id) !== String(this.addressId))
-						: []
-					if (this.form.isDefault && addresses.length) addresses[0].isDefault = true
-					uni.setStorageSync('user_addresses', addresses)
-					uni.showToast({ title: '地址已删除', icon: 'none' })
-					setTimeout(() => uni.navigateBack(), 300)
+			try {
+				this.saving = true
+				const addressList = {
+					...this.form
 				}
-			})
-		}
+
+				let address = null
+				if (this.editing) {
+					address = await addressCo.updateAddress(this.addressId, addressList)
+				} else {
+					address = await addressCo.createAddress(addressList)
+				}
+				if (!address || address.errCode !== 0) {
+					throw new Error(address?.errMsg || '未保存成功')
+				}
+
+				uni.showToast({ title: address.errMsg || '地址已保存', icon: 'success' })
+				setTimeout(() => uni.navigateBack(), 350)
+			} catch (error) {
+				uni.showToast({
+					title: error.errMsg || error.message || '地址保存失败',
+					icon: 'none'
+				})
+			} finally {
+				this.saving = false
+			}
+		},
+		// deleteCurrent() {
+		// 	uni.showModal({
+		// 		title: '删除地址',
+		// 		content: '删除后无法恢复，确定继续吗？',
+		// 		confirmColor: '#ba1a1a',
+		// 		success: (result) => {
+		// 			if (!result.confirm) return
+		// 			const addresses = Array.isArray(stored)
+		// 				? stored.filter((item) => String(item._id) !== String(this.addressId))
+		// 				: []
+		// 			if (this.form.is_default && addresses.length) addresses[0].is_default = true
+		// 			uni.showToast({ title: '地址已删除', icon: 'none' })
+		// 			setTimeout(() => uni.navigateBack(), 300)
+		// 		}
+		// 	})
+		// }
 	}
 }
 </script>
@@ -361,17 +415,17 @@ export default {
 	justify-content: space-between;
 }
 
-.default-card > view {
+.default-card>view {
 	display: flex;
 	flex-direction: column;
 }
 
-.default-card > view text:first-child {
+.default-card>view text:first-child {
 	font-size: 28rpx;
 	font-weight: 700;
 }
 
-.default-card > view text:last-child {
+.default-card>view text:last-child {
 	margin-top: 8rpx;
 	color: #8d7169;
 	font-size: 22rpx;
@@ -396,7 +450,7 @@ export default {
 	background: transparent;
 }
 
-.delete-address {
+/* .delete-address {
 	height: 88rpx;
 	margin-top: 30rpx;
 	border: 2rpx solid #edc8c4;
@@ -409,7 +463,7 @@ export default {
 
 .delete-address::after {
 	border: 0;
-}
+} */
 
 .form-spacer {
 	height: 20rpx;

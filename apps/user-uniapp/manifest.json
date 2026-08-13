@@ -56,7 +56,15 @@
             "es6" : false,
             "minified" : true
         },
-        "usingComponents" : true
+        "usingComponents" : true,
+        "permission" : {
+            "scope.userLocation" : {
+                "desc" : "用于自动获取取件和收件位置"
+            }
+        },
+        "requiredPrivateInfos": [
+            "getLocation"
+          ]
     },
     "mp-alipay" : {
         "usingComponents" : true

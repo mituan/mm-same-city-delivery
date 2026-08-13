@@ -7,13 +7,13 @@
 					<view class="route-points">
 						<view class="route-row" @tap="chooseAddress('pickup')">
 							<view class="route-dot"></view>
-							<text class="route-name">{{ pickup.name || '填写取件地址' }}</text>
-							<text class="route-detail">{{ pickup.detail || '请选择取件地点、联系人和电话' }}</text>
+							<text class="route-name">{{ pickup.place_name || '填写取件地址' }}</text>
+							<text class="route-detail">{{ addressSummary(pickup) || '请选择取件地点、联系人和电话' }}</text>
 						</view>
 						<view class="route-row" @tap="chooseAddress('delivery')">
 							<view class="route-dot"></view>
-							<text class="route-name">{{ delivery.name || '填写收件地址' }}</text>
-							<text class="route-detail">{{ delivery.detail || '请选择收件地点、联系人和电话' }}</text>
+							<text class="route-name">{{ delivery.place_name || '填写收件地址' }}</text>
+							<text class="route-detail">{{ addressSummary(delivery) || '请选择收件地点、联系人和电话' }}</text>
 						</view>
 					</view>
 					<view class="swap-button" hover-class="flow-pressed" @tap="swapAddress">
@@ -79,8 +79,8 @@ export default {
 	components: { AppPageHeader },
 	data() {
 		return {
-			pickup: { name: '天府软件园 E区', detail: '张三 138****5678' },
-			delivery: { name: '', detail: '' },
+			pickup: { place_name: '天府软件园 E区', contact_name: '张三', contact_phone_masked: '138****5678' },
+			delivery: {},
 			itemTypes: ['文件', '数码产品', '鲜花', '衣物', '其他'],
 			itemType: '文件', weight: 1, count: 1, urgent: false, tip: 0,
 			tips: [0, 2, 5, 10], pickupTime: '立即取件', remark: '', addressRole: ''
@@ -92,11 +92,17 @@ export default {
 	onShow() {
 		const selected = uni.getStorageSync('selected_address')
 		if (selected && selected.role) {
-			this[selected.role] = { name: selected.name, detail: selected.detail }
+			const { role, ...address } = selected
+			this[role] = address
 			uni.removeStorageSync('selected_address')
 		}
 	},
 	methods: {
+		addressSummary(address) {
+			return [address.detail_address, address.door_no, address.contact_name, address.contact_phone_masked]
+				.filter(Boolean)
+				.join(' ')
+		},
 		chooseAddress(role) { uni.setStorageSync('address_role', role); uni.navigateTo({ url: '/pages/address/map-picker/index' }) },
 		swapAddress() { const value = this.pickup; this.pickup = this.delivery; this.delivery = value },
 		adjustWeight(value) { this.weight = Math.min(20, Math.max(1, this.weight + value)) },
@@ -104,7 +110,7 @@ export default {
 		choosePhoto() { uni.chooseImage({ count: 3, success: () => uni.showToast({ title: '照片已添加', icon: 'none' }) }) },
 		selectTime() { this.pickupTime = this.pickupTime === '立即取件' ? '今天 18:30' : '立即取件' },
 		submitOrder() {
-			if (!this.pickup.name || !this.delivery.name) return uni.showToast({ title: '请先填写取送地址', icon: 'none' })
+			if (!this.pickup.place_name || !this.delivery.place_name) return uni.showToast({ title: '请先填写取送地址', icon: 'none' })
 			uni.setStorageSync('draft_order_price', this.estimatedPrice)
 			uni.navigateTo({ url: '/pages/order/confirm/index' })
 		}
