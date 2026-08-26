@@ -53,9 +53,8 @@
 
 <script>
 import AppPageHeader from '../../../components/app-page-header/app-page-header.vue';
-const mapCo = uniCloud.importObject('uni-map-co', {
-	customUI: true
-})
+import { mapApi } from '../../../api/module/map-api';
+
 export default {
 	components: {
 		AppPageHeader
@@ -206,8 +205,9 @@ export default {
 						lng: Number(this.longitude)
 					}
 				}
-				const filterMapRes = await mapCo.inputtips(params)
+				// const filterMapRes = await mapCo.inputtips(params)
 
+				const filterMapRes = await mapApi.searchPlaces(params);
 				const filterMapList = filterMapRes?.result?.result?.data || []
 				this.searchTipList = filterMapList.map((item) => this.normalizeMapPlace(item))
 			} catch (error) {
@@ -275,7 +275,9 @@ export default {
 					location: latitude + ',' + longitude,
 					get_poi: 1 //周边
 				}
-				const response = await mapCo.location2address(Coordinate);
+				// const response = await mapCo.location2address(Coordinate);
+				const response = await mapApi.reverseGeocode(Coordinate)
+
 				if (requestId !== this.reverseRequestId) return
 				const result = response?.result?.result
 				if (!result) throw new Error('未获取到地址信息')

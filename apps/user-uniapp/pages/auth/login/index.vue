@@ -9,7 +9,6 @@
 			<view class="header-holder" />
 		</view>
 		<view>
-
 			<scroll-view class="login-scroll" scroll-y :show-scrollbar="false">
 				<view class="login-content">
 					<view class="hero">
@@ -81,10 +80,15 @@
 				</view>
 			</scroll-view>
 		</view>
-		</view>
+	</view>
 </template>
 
 <script>
+import { unicloudAuthProvider } from '../../../api/providers/unicloud-auth-provider';
+import { authSession, AuthSession } from '../../../api/core/auth-session';
+import { resetAuthRedirectLock } from '../../../api/core/auth-failure-handler';
+import { userApi } from '../../../api/module/user-api';
+import { authExecutor } from '../../../api/core/auth-executor';
 export default {
 	data() {
 		return {
@@ -113,21 +117,36 @@ export default {
 			return '获取验证码'
 		}
 	},
+	onLoad(options) {
+		console.log('登录options======》', options)
+		const reason = options.reason
+
+		if (reason === 'session-expired') {
+			uni.showToast({
+				title: '登录状态已过期，请重新登录',
+				icon: 'none'
+			})
+		}
+
+		if (reason === 'account-disabled') {
+			// 可以展示账号禁用说明
+			uni.showToast({
+				title: '账号已被禁用，请联系客服进行解绑',
+				icon: 'none'
+			})
+		}
+	},
 	onUnload() {
 		this.clearTimer()
 	},
-	onShow(){
-		let uni_id_token = uni.getStorageSync('uni_id_token');
-		let myProfile = uni.getStorageSync('myProfile').profile || uni.getStorageSync('myProfile');
-		if(uni_id_token && myProfile.mobile_masked){
-			uni.reLaunch({
-				url:'/pages/home/index'
-			});
-		}else if(uni_id_token){
-			uni.reLaunch({
-				url:'/pages/profile/index'
-			});
+	onShow() {
+		if (!authSession.hasUsableSession()) {
+			return
 		}
+		const profile = authSession.getProfile() || {};
+		uni.reLaunch({
+			url: profile.mobile_masked ? '/pages/home/index' : '/pages/profile/index'
+		})
 	},
 	methods: {
 		goBack() {
@@ -205,85 +224,125 @@ export default {
 				setTimeout(() => uni.switchTab({ url: '/pages/profile/index' }), 350)
 			}, 500)
 		},
-		async getWeixinCode() {
-			return new Promise((resolve, reject) => {
-				uni.login({
-					provider: 'weixin',
-					success: resolve,
-					fail: reject
-				})
-			})
-		},
+		// async getWeixinCode() {
+		// 	return new Promise((resolve, reject) => {
+		// 		uni.login({
+		// 			provider: 'weixin',
+		// 			success: resolve,
+		// 			fail: reject
+		// 		})
+		// 	})
+		// },
 		async wechatLogin() {
 			if (!this.agreed) {
 				uni.showToast({ title: '请先同意用户协议和隐私政策', icon: 'none' })
 				return
 			}
+			if (this.submitting) return
+
+			this.submitting = true;
+			let loginSucceeded = false;
 
 			try {
-				const loginResult = await this.getWeixinCode()
+				// 1. 微信登录并自动保存 Token
+				const loginInfo = await unicloudAuthProvider.login();
+				console.log('loginInfo====>', loginInfo)
+				loginSucceeded = true
+				// 2. 登录完成，释放鉴权跳转锁
+				resetAuthRedirectLock()
 
-				if (!loginResult.code) {
-					throw new Error('未获取到微信登录凭证')
-				}
-
-				const uniIdCo = uniCloud.importObject('uni-id-co', {
-					customUI: true
-				})
-
-				const result = await uniIdCo.loginByWeixin({
-					code: loginResult.code
-				})
-
-				uni.setStorageSync('uni_id_token', result.newToken.token)
-				uni.setStorageSync(
-					'uni_id_token_expired',
-					result.newToken.tokenExpired
-				)
-
-
-
-				const myProfile = await this.getMyProfile();
-				uni.setStorageSync('myProfile',myProfile)
-				const profileCompleted = Boolean(myProfile.nickname) && Boolean(myProfile.avatar_url)
-
-
+				// 3. 获取并缓存业务用户资料，首次进入自动新增一条
+				const profileResult = await userApi.getMyProfile();
+				console.log('profileResult===>', profileResult)
+				const profile = profileResult?.profile || authSession.getProfile() || {}
+				const profileCompleted = Boolean(profile.nickname) && Boolean(profile.avatar_url) && Boolean(profile.mobile_masked)
 				uni.showToast({
 					title: '登录成功',
 					icon: 'success'
 				})
-
 				setTimeout(() => {
-					if(!profileCompleted){
-						uni.switchTab({
-							url: '/pages/profile/index'
-						})
-					}else{
-						uni.switchTab({
-							url: '/pages/home/index'
-						})
-					}
-
+					uni.switchTab({
+						url: profileCompleted
+							? '/pages/home/index'
+							: '/pages/profile/index'
+					})
 				}, 500)
-			} catch (error) {
-				console.error('微信登录失败：', error)
 
+			} catch (error) {
+				console.error(loginSucceeded ? '用户资料加载失败：' : '微信登录失败：', error)
 				uni.showToast({
-					title: error.errMsg || error.message || '微信登录失败',
+					title: error.message || (loginSucceeded ? '用户资料加载失败' : '微信登录失败'),
 					icon: 'none'
 				})
+			} finally {
+				this.submitting = false
 			}
+
+
+
+			// try {
+			// 	const loginResult = await this.getWeixinCode()
+
+			// 	if (!loginResult.code) {
+			// 		throw new Error('未获取到微信登录凭证')
+			// 	}
+
+			// 	const uniIdCo = uniCloud.importObject('uni-id-co', {
+			// 		customUI: true
+			// 	})
+
+			// 	const result = await uniIdCo.loginByWeixin({
+			// 		code: loginResult.code
+			// 	})
+
+			// 	// uni.setStorageSync('uni_id_token', result.newToken.token)
+			// 	// uni.setStorageSync(
+			// 	// 	'uni_id_token_expired',
+			// 	// 	result.newToken.tokenExpired
+			// 	// )
+
+
+			// 	const myProfile = await this.getMyProfile();
+			// 	// uni.setStorageSync('myProfile',myProfile)
+			// 	const profileCompleted = Boolean(myProfile.nickname) && Boolean(myProfile.avatar_url)
+
+			// 	uni.showToast({
+			// 		title: '登录成功',
+			// 		icon: 'success'
+			// 	})
+
+			// 	setTimeout(() => {
+			// 		if (!profileCompleted) {
+			// 			uni.switchTab({
+			// 				url: '/pages/profile/index'
+			// 			})
+			// 		} else {
+			// 			uni.switchTab({
+			// 				url: '/pages/home/index'
+			// 			})
+			// 		}
+
+			// 	}, 500)
+
+			// 	resetAuthRedirectLock();// 释放跳转锁
+			// 	// uni.reLaunch({
+			// 	//   url: '/pages/home/index'
+			// 	// })
+			// } catch (error) {
+			// 	console.error('微信登录失败：', error)
+
+			// 	uni.showToast({
+			// 		title: error.errMsg || error.message || '微信登录失败',
+			// 		icon: 'none'
+			// 	})
+			// }
 		},
 
 		// 获取云函数，进行用户业务资料（查询和新增）
-		async getMyProfile() {
-			const userCo = uniCloud.importObject('user-co', {
-				customUI: true
-			})
-			const result = await userCo.getMyProfile()
-			// console.log('用户业务资料：', result.profile)
-			return result.profile
-		},
+		// async getMyProfile() {
+		// 	const result = await userApi.getMyProfile();
+		// 	return result.profile
+		// },
 		openDocument(title) {
 			uni.showToast({ title: title + '页面待接入', icon: 'none' })
 		}

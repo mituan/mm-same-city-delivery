@@ -1,6 +1,17 @@
 <script>
+	import {
+	  authExecutor
+	} from '@/api/core/auth-executor.js'
+
+	import {
+	  handleAuthFailure
+	} from '@/api/core/auth-failure-handler.js'
+
 	export default {
 		onLaunch: function() {
+			authExecutor.setAuthFailureHandler(
+				handleAuthFailure
+			)
 			console.log('App Launch')
 		},
 		onShow: function() {

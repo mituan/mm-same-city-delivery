@@ -2,7 +2,8 @@
   "name": "address-co",
   "description": "用户常用地址云对象",
   "dependencies": {
-    "uni-id-common": "file:../../../uni_modules/uni-id-common/uniCloud/cloudfunctions/common/uni-id-common"
+    "uni-id-common": "file:../../../uni_modules/uni-id-common/uniCloud/cloudfunctions/common/uni-id-common",
+    "app-auth-guard": "file:../common/app-auth-guard"
   },
   "extensions": {
     "uni-cloud-jql": {}

@@ -2,10 +2,11 @@
 	<view class="address-page">
 		<AppPageHeader title="地址管理" :right-text="addresses.length ? (managing ? '完成' : '管理') : ''"
 			@right="managing = !managing" />
-		<scroll-view class="address-scroll" scroll-y :show-scrollbar="false">
+		<scroll-view class="address-scroll" scroll-y :show-scrollbar="false" :lower-threshold="150"
+			@scrolltolower.stop="onScrollToLower">
 			<view v-if="addresses.length" class="address-list">
 				<view v-for="address in addresses" :key="address._id" class="address-card"
-					hover-class="address-card-pressed" >
+					hover-class="address-card-pressed">
 					<view class="address-badge" :class="tagClass(address.tag)">
 						<image :src="tagIcon(address)" mode="aspectFit" />
 					</view>
@@ -35,9 +36,27 @@
 					<image src="/static/ui-icons/shield.png" mode="aspectFit" />
 					<text>地址信息仅用于跑腿服务，平台会按隐私政策妥善保护。</text>
 				</view>
+
+				<view v-if="loading || listPage.total > listPage.pageSize" class="pagination-status">
+					<text v-if="loading">
+						正在加载…
+					</text>
+
+					<text v-else-if="finished">
+						没有更多地址了
+					</text>
+
+					<text v-else>
+						上拉加载更多
+					</text>
+				</view>
 			</view>
 
-			<view v-else class="empty-address">
+			<view v-else-if="!initialized && loading" class="initial-loading">
+				<text>正在加载地址…</text>
+			</view>
+
+			<view v-else-if="initialized" class="empty-address">
 				<image src="/static/address/empty-address.png" mode="aspectFit" />
 				<text class="empty-title">还没有常用地址</text>
 				<text class="empty-desc">添加地址后，下单时可直接选择</text>
@@ -56,23 +75,38 @@
 
 <script>
 import AppPageHeader from '../../../components/app-page-header/app-page-header.vue'
-const addressCo = uniCloud.importObject('address-co', {
-	customUI: true
-})
+import { addressApi } from '../../../api/module/address-api.js';
+
 export default {
 	components: { AppPageHeader },
 	data() {
 		return {
 			addresses: [],
 			managing: false,
+
+			listPage: {
+				page: 1,
+				pageSize: 5,
+				total: 0,
+			},
+			loading: false, //防止触底事件重复请求
+			finished: false, //是否已加载全部数据
+			initialized: false //区分“首次加载”和“真正空列表”
 		}
 	},
 	onLoad(query) {
 	},
 	onShow() {
-		this.loadAddresses()
+		this.loadAddresses({
+			reset: true
+		});
+
 	},
 	methods: {
+		/**
+		 * 标准化存储地址
+		 * @param address
+		 */
 		normalizeStoredAddress(address = {}) {
 			const longitude = Number(address.longitude)
 			const latitude = Number(address.latitude)
@@ -101,22 +135,63 @@ export default {
 			}
 		},
 
-		async loadAddresses() {
+		async loadAddresses({ reset = false } = {}) {
+			console.log('loadAddresses========>',reset)
+			// 守卫必须放在 try 外，避免提前 return 后 finally 错误释放 loading 锁。
+			if (this.loading) return
+
+			if (!reset && this.finished) return
+
+			if (reset) {
+				this.listPage.page = 1
+				this.listPage.total = 0
+				this.finished = false
+			}
+
+			const requestPage = this.listPage.page
+			this.loading = true
+
 			try {
 				const params = {
-					page: 1,
-					page_size: 50
+					page: requestPage,
+					page_size: this.listPage.pageSize
 				}
-				const addressTemp = await addressCo.getMyAddresses(params)
+				const addressTemp = await addressApi.getMyAddresses(params)
 				console.log('addressTemp=====>', addressTemp)
 				if (!addressTemp || addressTemp.errCode !== 0) {
 					throw new Error(addressTemp?.errMsg || '地址加载失败')
 				}
-
 				const addressList = Array.isArray(addressTemp.addresses) ? addressTemp.addresses : []
-				this.addresses = addressList.map((address) => this.normalizeStoredAddress(address))
+				const newAddresses = addressList.map((address) => this.normalizeStoredAddress(address))
+				if (reset) {
+					// 刷新：替换原列表
+					this.addresses = newAddresses
+				} else {
+					// 偏移分页时列表顺序可能变化，按地址ID去重后再追加。
+					const existingIds = new Set(
+						this.addresses.map((address) => address._id)
+					)
+					const uniqueAddresses = newAddresses.filter(
+						(address) => !existingIds.has(address._id)
+					)
+					this.addresses.push(...uniqueAddresses)
+				}
+
+				const total = Number(addressTemp.pagination?.total)
+				this.listPage.total = Number.isFinite(total) ? total : 0
+				this.finished =
+					this.addresses.length >= this.listPage.total ||
+					newAddresses.length < this.listPage.pageSize
+
+				if (!this.finished) {
+					this.listPage.page = requestPage + 1
+				}
 			} catch (error) {
+				console.log('addressTemperror=====》', error)
 				uni.showToast({ title: error.errMsg || error.message || '地址加载失败', icon: 'none' })
+			} finally {
+				this.loading = false
+				this.initialized = true
 			}
 		},
 		tagIcon(address) {
@@ -146,11 +221,12 @@ export default {
 				title: '删除地址',
 				content: '确定删除“' + this.tagLabel(address.tag) + '”地址吗？',
 				confirmColor: '#ba1a1a',
-				success: async (result) => {
-					if (!result.confirm) return
+					success: async (result) => {
+						if (!result.confirm) return
 
-					try {
-						const deleteResult = await addressCo.deleteAddress(address._id)
+						try {
+							const deleteResult = await addressApi.deleteAddress(address._id)
+
 						if (!deleteResult || deleteResult.errCode !== 0) {
 							throw new Error(deleteResult?.errMsg || '地址删除失败')
 						}
@@ -159,7 +235,9 @@ export default {
 							title: deleteResult.errMsg || '地址删除成功',
 							icon: 'success'
 						})
-						await this.loadAddresses()
+						await this.loadAddresses({
+							reset: true
+						})
 					} catch (error) {
 						uni.showToast({
 							title: error.errMsg || error.message || '地址删除失败',
@@ -168,6 +246,10 @@ export default {
 					}
 				}
 			})
+		},
+		onScrollToLower() {
+			console.log('触底了=====》')
+			this.loadAddresses()
 		}
 	}
 }
@@ -335,6 +417,31 @@ export default {
 	height: 34rpx;
 	flex: 0 0 34rpx;
 	background: transparent;
+}
+
+.initial-loading {
+	min-height: calc(100vh - var(--status-bar-height) - 96rpx);
+	padding-bottom: 110rpx;
+	box-sizing: border-box;
+	display: flex;
+	align-items: center;
+	justify-content: center;
+	color: #8a7771;
+	font-size: 27rpx;
+}
+
+.pagination-status {
+	height: 96rpx;
+	display: flex;
+	align-items: center;
+	justify-content: center;
+	color: #9a8780;
+	font-size: 25rpx;
+	line-height: 1;
+}
+
+.pagination-status text {
+	display: block;
 }
 
 .empty-address {

@@ -61,6 +61,7 @@
 </template>
 
 <script>
+import { userApi } from '../../../api/module/user-api';
 export default {
 	name: 'ProfileEditPage',
 	data() {
@@ -131,16 +132,12 @@ export default {
 					return false
 				}
 			}
-
-			const userCo = uniCloud.importObject('user-co', {
-				customUI: true
-			})
 			let param = {
 				nickname: this.nickname,
 				avatarUrl: realImageUrl,
 				mobile: this.mobile
 			}
-			let myProfile = await userCo.updateMyProfile(param);
+			let myProfile = await userApi.updateMyProfile(param);
 			if (myProfile.errMsg) {
 				uni.showToast({
 					title: myProfile.errMsg || '用户信息保存失败',

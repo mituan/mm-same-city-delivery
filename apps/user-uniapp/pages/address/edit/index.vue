@@ -72,9 +72,7 @@
 
 <script>
 import AppPageHeader from '../../../components/app-page-header/app-page-header.vue'
-const addressCo = uniCloud.importObject('address-co', {
-	customUI: true
-})
+import { addressApi } from '../../../api/module/address-api.js';
 export default {
 	components: { AppPageHeader },
 	data() {
@@ -122,7 +120,8 @@ export default {
 		 */
 		async loadAddressDetail(_id) {
 			try {
-				const addressTemp = await addressCo.getAddressDetail(_id)
+				// const addressTemp = await addressCo.getAddressDetail(_id)
+				const addressTemp = await addressApi.getAddressDetail(_id)
 				if (!addressTemp || addressTemp.errCode !== 0) {
 					throw new Error(addressTemp?.errMsg || '地址详情加载失败')
 				}
@@ -215,9 +214,11 @@ export default {
 
 				let address = null
 				if (this.editing) {
-					address = await addressCo.updateAddress(this.addressId, addressList)
+					// address = await addressCo.updateAddress(this.addressId, addressList)
+					address = await addressApi.updateAddress(this.addressId, addressList)
 				} else {
-					address = await addressCo.createAddress(addressList)
+					// address = await addressCo.createAddress(addressList)
+					address = await addressApi.createAddress(addressList)
 				}
 				if (!address || address.errCode !== 0) {
 					throw new Error(address?.errMsg || '未保存成功')

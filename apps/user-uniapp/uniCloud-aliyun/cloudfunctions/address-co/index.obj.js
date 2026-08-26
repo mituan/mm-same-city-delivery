@@ -25,6 +25,14 @@
 const crypto = require('crypto')
 const uniIdCommon = require('uni-id-common')
 
+/**
+ * 权限守卫
+ */
+const {
+  requireActiveUser,
+  withNewToken
+} = require('app-auth-guard')
+
 const db = uniCloud.database()
 const dbCmd = db.command
 const addresses = db.collection('app-user-addresses')
@@ -145,37 +153,6 @@ function decryptPhone(ciphertext) {
   }
 }
 
-async function requireLogin(cloudObject) {
-  const token = cloudObject.getUniIdToken()
-  if (!token) throwBusinessError('TOKEN_REQUIRED', '请先登录')
-
-  const uniId = uniIdCommon.createInstance({
-    clientInfo: cloudObject.getClientInfo()
-  })
-  const tokenResult = await uniId.checkToken(token)
-
-  if (tokenResult.errCode) {
-    throwBusinessError(
-      tokenResult.errCode,
-      tokenResult.errMsg || '登录状态已失效'
-    )
-  }
-
-  return {
-    uid: tokenResult.uid,
-    newToken: tokenResult.token && tokenResult.tokenExpired
-      ? {
-          token: tokenResult.token,
-          tokenExpired: tokenResult.tokenExpired
-        }
-      : null
-  }
-}
-
-function withNewToken(response, auth) {
-  if (auth.newToken) response.newToken = auth.newToken
-  return response
-}
 
 function normalizeAddressInput(params = {}) {
 	console.log('normalizeAddressInput=====》',params)
@@ -255,7 +232,7 @@ async function clearOtherDefaults(uid, exceptAddressId = '') {
 }
 
 async function createAddress(cloudObject, params = {}) {
-  const auth = await requireLogin(cloudObject);
+  const auth = await requireActiveUser(cloudObject);
   const addressData = normalizeAddressInput(params)
 
   const countResult = await addresses
@@ -287,12 +264,19 @@ async function createAddress(cloudObject, params = {}) {
 }
 
 module.exports = {
+/**
+ * 创建新地址
+ */
   async createAddress(params = {}) {
     return createAddress(this, params)
   },
 
+/**
+ * 获取地址列表
+ * @param = {page:10,page_size:10}
+ */
   async getMyAddresses(params = {}) {
-    const auth = await requireLogin(this)
+    const auth = await requireActiveUser(this)
     const page = Math.max(1, Number.parseInt(params.page, 10) || 1)
     const pageSize = Math.min(100, Math.max(1, Number.parseInt(params.page_size, 10) || 20))
     const condition = {
@@ -323,8 +307,12 @@ module.exports = {
     }, auth)
   },
 
+/**
+ * 根据id 获取地址明细
+ * @param {Object} addressId
+ */
   async getAddressDetail(addressId) {
-    const auth = await requireLogin(this)
+    const auth = await requireActiveUser(this)
     const address = await findOwnedAddress(auth.uid, addressId)
 
     return withNewToken({
@@ -337,8 +325,11 @@ module.exports = {
     }, auth)
   },
 
+/**
+ * 更新地址详情
+ */
   async updateAddress(addressId, params = {}) {
-    const auth = await requireLogin(this)
+    const auth = await requireActiveUser(this)
     const current = await findOwnedAddress(auth.uid, addressId)
     const updateData = normalizeAddressInput(params)
 
@@ -370,8 +361,12 @@ module.exports = {
     }, auth)
   },
 
+/**
+ * 删除地址
+ * @param {Object} addressId
+ */
   async deleteAddress(addressId) {
-    const auth = await requireLogin(this)
+    const auth = await requireActiveUser(this)
     const current = await findOwnedAddress(auth.uid, addressId)
     const now = Date.now()
 
@@ -407,7 +402,7 @@ module.exports = {
   },
 
   async setDefaultAddress(addressId) {
-    const auth = await requireLogin(this)
+    const auth = await requireActiveUser(this)
     const current = await findOwnedAddress(auth.uid, addressId)
 
     await clearOtherDefaults(auth.uid, current._id)

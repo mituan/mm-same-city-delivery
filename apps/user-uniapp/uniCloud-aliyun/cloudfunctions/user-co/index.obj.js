@@ -197,7 +197,7 @@ module.exports = {
 
     if (profile.status !== 'ACTIVE') {
       throw {
-        errCode: 'USER_DISABLED',
+        errCode: 'ACCOUNT_DISABLED',
         errMsg: '当前账号不可修改资料'
       }
     }
